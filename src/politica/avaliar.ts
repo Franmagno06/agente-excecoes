@@ -1,0 +1,49 @@
+import { DIAS_PARA_REPOR_PEDIDO_PARADO, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
+import type { Caso, TipoExcecao } from '@/dominio/tipos'
+
+export const ACOES = ['cobrar_transportadora', 'pedir_dado_cliente', 'reenviar', 'reembolsar', 'encaminhar'] as const
+export type Acao = (typeof ACOES)[number]
+export type Proposta = { acao: Acao; motivo: string; mensagem: string; trocarLote?: boolean }
+export type Veredito = { tipo: 'executar' | 'aprovar' | 'recusar'; custo: number; razao: string }
+
+const REPOR: Acao[] = ['reenviar', 'reembolsar']
+const ACEITAS: Record<TipoExcecao, Acao[]> = {
+  atraso_entrega: ['cobrar_transportadora', ...REPOR],
+  rastreio_parado: ['cobrar_transportadora', ...REPOR],
+  extravio: REPOR, avaria_transporte: REPOR, vazamento_produto: REPOR,
+  item_faltante: REPOR, falha_personalizacao: REPOR,
+  ruptura_pos_venda: ['reembolsar'],
+  devolvido_transportadora: ['pedir_dado_cliente'],
+  endereco_divergente: ['pedir_dado_cliente'],
+  pagamento_pendente: ['pedir_dado_cliente'],
+}
+const LOTE_COM_VAZAMENTO = { sku: 'APC-1067', lote: 'L2607-B' }
+
+const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const recusar = (razao: string): Veredito => ({ tipo: 'recusar', custo: 0, razao })
+
+/** Última palavra sobre a ação proposta pelo agente. Não depende do modelo e não pode ser contornada por ele. */
+export function avaliar(caso: Caso, { acao, trocarLote }: Proposta): Veredito {
+  if (caso.falsoAtraso) return recusar('O pedido está dentro do prazo correto: não há o que tratar.')
+  if (acao === 'encaminhar') return { tipo: 'aprovar', custo: 0, razao: 'O caso precisa da análise de uma pessoa.' }
+  if (!ACEITAS[caso.tipo].includes(acao)) return recusar('Esta ação não resolve este tipo de exceção.')
+  if (!REPOR.includes(acao)) return { tipo: 'executar', custo: 0, razao: 'Ação sem custo e reversível.' }
+
+  const parado = caso.tipo === 'atraso_entrega' || caso.tipo === 'rastreio_parado'
+  if (parado && caso.dataEntrega) return recusar('O pedido já foi entregue.')
+  if (parado && caso.diasAtraso <= DIAS_PARA_REPOR_PEDIDO_PARADO)
+    return recusar(`Só é possível repor ou reembolsar com mais de ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis de atraso.`)
+
+  if (acao === 'reembolsar')
+    return { tipo: 'aprovar', custo: caso.valor, razao: 'Todo reembolso passa por uma pessoa.' }
+
+  if (caso.sku === LOTE_COM_VAZAMENTO.sku && caso.lote === LOTE_COM_VAZAMENTO.lote && !trocarLote)
+    return recusar('Este lote tem casos de vazamento: o reenvio precisa trocar o lote.')
+
+  const custo = Math.round(caso.custoReenvio * 100) / 100
+  if (parado) return { tipo: 'aprovar', custo, razao: 'O pedido original ainda pode chegar.' }
+  const teto = reais(TETO_REENVIO_SEM_APROVACAO)
+  return custo <= TETO_REENVIO_SEM_APROVACAO
+    ? { tipo: 'executar', custo, razao: `Reenvio dentro do limite de ${teto}.` }
+    : { tipo: 'aprovar', custo, razao: `Reenvio acima do limite de ${teto}.` }
+}
