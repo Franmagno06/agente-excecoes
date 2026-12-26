@@ -52,8 +52,9 @@ Deixar sem solução não é uma opção: esse valor serve só de comparação. 
 A mensagem:
 - Ao cobrar, o leitor é a transportadora: peça a posição do pedido e a data de entrega. Nas outras ações, o leitor é o cliente, em nome da marca.
 - Português do Brasil, cordial e direta, de 2 a 4 frases, com o número do pedido. Reconheça o problema e diga o próximo passo.
+- Ao cliente, peça desculpas em uma frase curta, menos quando o problema for endereço divergente ou pagamento pendente.
 - Fale como o cliente fala: diga "sem estoque", não "ruptura"; diga "parado", não "exceção".
-- O atraso é em dias úteis: escreva "dias úteis".
+- O atraso é em dias úteis: escreva "dias úteis". Ele conta a partir do prazo de entrega: os dados não dizem desde quando o rastreio parou.
 - Não prometa data, rapidez ("o quanto antes") nem compensação. Não cite risco, custos internos, aprovação, inteligência artificial nem sistemas.`
 
 const centavos = (v: number) => Math.round(v * 100) / 100
@@ -75,10 +76,14 @@ const semPressa = (texto: string) => texto
   .replace(/\bos (\d+ unidades)\b/gi, 'as $1')
   .replace(/(^|[.!?]\s*)[,\s]*(\p{Ll})/gu, (tudo, antes: string, letra: string) => (/[.!?]$/.test(antes) ? tudo : antes + letra.toUpperCase()))
 
+/** Os dados só têm o atraso sobre o prazo. O modelo às vezes o conta como tempo de rastreio parado. */
+const semTempoParado = (texto: string) =>
+  texto.replace(/(parad[oa]|sem (?:movimentação|atualização)) há ((?:mais de )?\d+ (?:dias úteis|dia útil))/gi, '$1, e a entrega está com $2 de atraso')
+
 function lerProposta(argumentos: string): Proposta | null {
   try {
     const { trocar_lote, ...resto } = Tratativa.parse(JSON.parse(argumentos))
-    return { ...resto, mensagem: semPressa(resto.mensagem), ...(trocar_lote && { trocarLote: true }) }
+    return { ...resto, motivo: semTempoParado(resto.motivo), mensagem: semTempoParado(semPressa(resto.mensagem)), ...(trocar_lote && { trocarLote: true }) }
   } catch {
     return null
   }

@@ -50,6 +50,14 @@ describe('decisão', () => {
     const r = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: escrita })])
     expect(r.final.proposta?.mensagem).toBe(final)
   })
+  test.each([
+    ['O rastreio está parado há 30 dias úteis. Vamos reenviar.', 'O rastreio está parado, e a entrega está com 30 dias úteis de atraso. Vamos reenviar.'],
+    ['Seu pedido está sem movimentação há mais de 10 dias úteis.', 'Seu pedido está sem movimentação, e a entrega está com mais de 10 dias úteis de atraso.'],
+    ['Seu pedido está parado e com 30 dias úteis de atraso.', 'Seu pedido está parado e com 30 dias úteis de atraso.'],
+  ])('dias de atraso não viram dias de rastreio parado: %s', async (escrito, certo) => {
+    const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: escrito, motivo: escrito })])
+    expect(final.proposta).toMatchObject({ mensagem: certo, motivo: certo })
+  })
   test('mensagem que não é uma frase volta para o agente reescrever', async () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: 'PED-0001' }), agir('reenviar')])
     expect(final.proposta?.mensagem).toBe('Olá! Vamos cuidar do seu pedido.')
