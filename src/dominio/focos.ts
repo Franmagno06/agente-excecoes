@@ -1,5 +1,13 @@
 import type { FocoId, Pedido } from './tipos'
 
+export const NOME_DO_FOCO: Record<FocoId, string> = {
+  'rota-nordeste': 'atrasos da Rota Express no Nordeste',
+  'noite-cd2': 'itens faltantes no turno da noite do CD2',
+  'carga-norte': 'avarias da Carga Norte',
+  'imp-02': 'falhas de personalização na impressora IMP-02',
+  'lote-l2607b': 'vazamentos do lote L2607-B do SKU APC-1067',
+}
+
 const NORDESTE_COM_ATRASO = new Set(['PB', 'PE', 'BA', 'CE', 'RN'])
 
 const REGRAS: [FocoId, (p: Pedido) => boolean][] = [

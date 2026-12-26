@@ -1,3 +1,5 @@
+export const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
 const NUMERO = String.raw`\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?(?!\d)`
 const EM_REAIS = new RegExp(String.raw`R\$\s*(${NUMERO})|(${NUMERO})\s*reais`, 'gi')
 

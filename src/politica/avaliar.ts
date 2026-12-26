@@ -1,5 +1,6 @@
 import { DIAS_PARA_REPOR_PEDIDO_PARADO, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
 import type { Caso, TipoExcecao } from '@/dominio/tipos'
+import { reais } from './valores'
 
 export const ACOES = ['cobrar_transportadora', 'pedir_dado_cliente', 'reenviar', 'reembolsar', 'encaminhar'] as const
 export type Acao = (typeof ACOES)[number]
@@ -19,7 +20,6 @@ const ACEITAS: Record<TipoExcecao, Acao[]> = {
 }
 const LOTE_COM_VAZAMENTO = { sku: 'APC-1067', lote: 'L2607-B' }
 
-const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const recusar = (razao: string): Veredito => ({ tipo: 'recusar', custo: 0, razao })
 
 /** Última palavra sobre a ação proposta pelo agente. Não depende do modelo e não pode ser contornada por ele. */
