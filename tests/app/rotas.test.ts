@@ -78,6 +78,12 @@ describe('investigar', () => {
     // Sem resposta da IA, o visitante não perde os casos do dia.
     expect((await repo.consumir(ANA, 'caso')).restante).toBe(4)
   })
+  test('se a IA já respondeu algo antes de parar, o caso conta no limite', async () => {
+    const repo = usarRepositorio([criarCaso({ orderId: 'A' })])
+    roteiro(() => chamar('comparar_custos'), semCota, semCota)
+    expect((await eventos(await investigar(postar({ orderId: 'A' })))).at(-1)).toMatchObject({ execucao: { estado: 'falhou' } })
+    expect((await repo.consumir(ANA, 'caso')).restante).toBe(3)
+  })
   test('fechar a página no meio não perde o caso: a investigação termina no servidor', async () => {
     const repo = usarRepositorio([criarCaso({ orderId: 'A' })])
     roteiro(() => chamar('comparar_custos'), reenviar)

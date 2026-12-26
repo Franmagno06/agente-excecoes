@@ -41,7 +41,8 @@ export const POST = rota(z.object({ orderId: z.string().max(40) }), async (repo,
         const gravacao = final?.estado === 'falhou' ? await repo.gravacao(orderId) : null
         const mostrar = gravacao ?? final
         enviar(mostrar ? { execucao: execucaoPublica(mostrar) } : { erro: 'A demonstração foi reiniciada durante a investigação.' })
-        if (final?.estado === 'falhou') await repo.devolver(sessao, 'caso').catch(console.error)
+        // Só devolve se nenhum modelo respondeu: senão, repetir gastaria a IA sem limite.
+        if (final?.estado === 'falhou' && !final.modelo) await repo.devolver(sessao, 'caso').catch(console.error)
       } catch (erro) {
         console.error(erro)
         enviar({ erro: 'A investigação foi interrompida por uma falha. Tente de novo em alguns minutos.' })

@@ -78,7 +78,7 @@ export function Hoje({ painel }: { painel: Painel }) {
           const limite = execucao.gravada || execucao.passos.at(-1)?.titulo.startsWith('Limite')
           resultado = limite ? 'sem-cota' : execucao.estado === 'falhou' ? 'erro' : 'feito'
           setAviso(limite ? 'O limite de uso da IA foi atingido.'
-            : execucao.estado === 'falhou' ? 'A IA não respondeu. Este caso não conta no seu limite de hoje.'
+            : execucao.estado === 'falhou' ? `A IA não terminou a investigação.${execucao.modelo ? '' : ' Este caso não conta no seu limite de hoje.'}`
             : restantes ? `Investigação concluída. Casos ao vivo que restam hoje: ${restantes}.` : '')
         }
       }
