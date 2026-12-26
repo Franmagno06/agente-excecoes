@@ -53,6 +53,7 @@ export default function Inicio() {
           <ul>
             <li>Todo reembolso</li>
             <li>Reenvio acima de R$ {TETO_REENVIO_SEM_APROVACAO}</li>
+            <li>Reenvio de pedido que já aguarda o cliente ou a transportadora</li>
             <li>Repor um pedido atrasado que ainda pode chegar</li>
             <li>Mudar um processo da operação</li>
           </ul>
@@ -72,7 +73,7 @@ export default function Inicio() {
         <p className="ajuda"><strong>Risco</strong> é o dinheiro que a loja pode perder se o cliente cancelar o pedido ou não comprar de novo. Para ver a conta de um pedido, abra-o na tela <Link href="/hoje">Hoje</Link> e toque em “Entenda estas porcentagens”.</p>
         <p className="ajuda">As porcentagens de cancelamento e de recompra vêm da empresa. Estes pontos os dados não respondem, e cada um pode mudar.</p>
         <dl className="escolhas">
-          <div><dt>Limite de R$ {TETO_REENVIO_SEM_APROVACAO} por reenvio</dt><dd>Até esse valor o agente age sozinho.<Suspense fallback={null}><Teto /></Suspense></dd></div>
+          <div><dt>Limite de R$ {TETO_REENVIO_SEM_APROVACAO} por reenvio</dt><dd>Até esse valor o agente reenvia sozinho, se o pedido não aguardar o cliente nem a transportadora.<Suspense fallback={null}><Teto /></Suspense></dd></div>
           <div><dt>Uma compra futura por cliente</dt><dd>O risco conta só a próxima compra, pelo ticket médio, para não exagerar a perda.</dd></div>
           <div><dt>Pagamento pendente não cancela</dt><dd>O risco de cancelamento vale para todo pedido atrasado e ainda não entregue, menos os de pagamento pendente: não haveria o que reembolsar.</dd></div>
           <div><dt>{DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis de espera</dt><dd>Antes disso, o agente cobra a transportadora em vez de repor o pedido atrasado.</dd></div>
@@ -112,5 +113,5 @@ async function Mapa() {
 }
 
 async function Teto() {
-  return ` Cobre ${porcento((await montarAbertura(repositorio())).dentroDoTeto)} dos casos que podem precisar de reenvio.`
+  return ` Isso vale para ${porcento((await montarAbertura(repositorio())).semAprovacao)} dos casos que podem precisar de reenvio.`
 }

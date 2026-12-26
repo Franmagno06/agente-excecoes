@@ -1,10 +1,10 @@
 import { resumirCausas, somarReposicao, type CausaId } from '@/dominio/causas'
-import { CASOS_POR_DIA, CHANCE_RECOMPRA, RECEITA_ALTO_VALOR, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
+import { CASOS_POR_DIA, CHANCE_RECOMPRA, RECEITA_ALTO_VALOR } from '@/dominio/config'
 import { comparar, filaPorChegada, filaPorRisco, riscoTotal } from '@/dominio/fila'
 import { chanceCancelar, motivoCancelamento } from '@/dominio/risco'
 import { TIPOS, type Caso } from '@/dominio/tipos'
 import { NOME_DA_SITUACAO } from '@/componentes/textos'
-import { NOME_DA_ACAO } from '@/politica/avaliar'
+import { avaliar, NOME_DA_ACAO } from '@/politica/avaliar'
 import { reais } from '@/politica/valores'
 import { MINUTOS_ATE_LIBERAR, type Estado, type Execucao, type Passo, type Repositorio } from './repositorio'
 
@@ -136,6 +136,6 @@ export async function montarAbertura(repo: Repositorio) {
   return {
     marcas, risco, chegada, porDia: CASOS_POR_DIA,
     entrePrimeiros: marcas.slice(0, CASOS_POR_DIA).replaceAll('0', '').length,
-    dentroDoTeto: reenvios.filter(c => c.custoReenvio <= TETO_REENVIO_SEM_APROVACAO).length / (reenvios.length || 1),
+    semAprovacao: reenvios.filter(c => avaliar(c, { acao: 'reenviar', motivo: '', mensagem: '', trocarLote: true }).tipo === 'executar').length / (reenvios.length || 1),
   }
 }

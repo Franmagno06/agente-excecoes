@@ -207,3 +207,10 @@ test('no caso, o total gasto é um dado protegido, e não um dado que falta', as
   expect(vistas[0].msgs[0].content).toMatch(/total já gasto existe.*não é mostrado, para proteger o cliente/)
   expect(vistas[0].msgs[0].content).not.toContain('2345')
 })
+test('no caso que já aguarda alguém, o chat não diz que o agente age sozinho', async () => {
+  repo = usarRepositorio([criarCaso({ orderId: 'PED-1', valor: 50, status: 'aguardando_cliente' })])
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'Por quê?', { tipo: 'caso', orderId: 'PED-1' })
+  expect(vistas[0].msgs[0].content).not.toMatch(/age sozinho/)
+  expect(vistas[0].msgs[0].content).toMatch(/já aguarda o cliente.*só uma pessoa pode aprovar/)
+})

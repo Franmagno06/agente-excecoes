@@ -9,7 +9,7 @@ import type { MensagemModelo, Modelo } from './groq'
 const texto = (limite: number, descricao: string) => z.string().trim().min(1).max(limite).describe(descricao)
 const PlanoRedigido = z.object({
   correcao: texto(400, 'A mudança de processo proposta, concreta. Até 2 frases, 250 letras no total, terminando com ponto.').regex(/[.!]$/),
-  responsavel: texto(80, 'A área que cuida do que falha, como manutenção, transportes, qualidade, sistemas ou um centro de distribuição. Sem nome de pessoa.'),
+  responsavel: texto(80, 'A área que cuida do que falha, como manutenção, transportes, qualidade, estoque, sistemas ou um centro de distribuição. Sem nome de pessoa.'),
 })
 const PROPOR = { nome: 'propor_plano', descricao: 'Registra o plano de ação para esta causa.', parametros: z.toJSONSchema(PlanoRedigido) }
 

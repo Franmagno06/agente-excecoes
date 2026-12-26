@@ -8,7 +8,7 @@ Um agente de IA que prioriza, investiga e trata pedidos com problema: atraso, ex
 
 1. **Prioriza.** Ordena os pedidos pelo dinheiro em risco, não pela ordem de chegada, e separa os 150 que o time consegue tratar no dia.
 2. **Investiga.** O agente escolhe o que consultar: o cliente, problemas que se repetem ou os custos.
-3. **Age.** Executa sozinho o que não custa nada e reenvios de até R$ 60. O resto espera a aprovação de uma pessoa.
+3. **Age.** Executa sozinho o que não custa nada e reenvios de até R$ 60 de pedidos que não aguardam o cliente nem a transportadora. O resto espera a aprovação de uma pessoa.
 
 O código faz as contas, o agente investiga e decide, e uma política fixa autoriza ou recusa. O modelo não consegue contornar a política. As mensagens são simuladas: nada é enviado.
 
@@ -18,7 +18,7 @@ Risco = chance de cancelar × valor do pedido + metade da chance de recompra × 
 
 A chance de cancelar vale para todo pedido atrasado e ainda não entregue.
 
-As porcentagens são da empresa. São escolhas do projeto: não contar cancelamento em pagamento pendente, contar uma única compra futura, o limite de R$ 60 e só repor um pedido parado depois de 10 dias úteis de atraso.
+As porcentagens são da empresa. São escolhas do projeto: contar como 1 dia de atraso a entrega no fim de semana logo depois do prazo, não contar cancelamento em pagamento pendente, contar uma única compra futura, o limite de R$ 60 e só repor um pedido parado depois de 10 dias úteis de atraso.
 
 ## Rodar no computador
 

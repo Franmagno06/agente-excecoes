@@ -73,7 +73,7 @@ describe('decisão', () => {
     const aviso = passos.find(p => p.tipo === 'aviso')!
     expect(aviso.detalhe).toMatch(/já aguarda o cliente/)
     expect(aviso.detalhe).toMatch(/outra impressora.*IMP-02/)
-    expect(final.estado).toBe('executada')
+    expect(final.estado).toBe('aguardando')
   })
   test('mensagem que não é uma frase volta para o agente reescrever', async () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: 'PED-0001' }), agir('reenviar')])

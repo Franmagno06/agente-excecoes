@@ -31,6 +31,11 @@ test('cobrar e pedir dado executam sem custo', () => {
   expect(avaliar(caso(), propor('cobrar_transportadora'))).toMatchObject({ tipo: 'executar', custo: 0 })
   expect(avaliar(caso({ tipo: 'endereco_divergente' }), propor('pedir_dado_cliente'))).toMatchObject({ tipo: 'executar', custo: 0 })
 })
+test('reenvio barato espera aprovação se o pedido já aguarda alguém', () => {
+  for (const status of ['aguardando_cliente', 'aguardando_transportadora'])
+    expect(avaliar(caso({ tipo: 'extravio', status }), propor('reenviar'))).toMatchObject({ tipo: 'aprovar', razao: expect.stringMatching(/já aguarda/) })
+  expect(avaliar(caso({ tipo: 'extravio', status: 'em_analise' }), propor('reenviar')).tipo).toBe('executar')
+})
 test('reenvio de R$ 60,00 executa e de R$ 60,01 pede aprovação', () => {
   expect(avaliar(caso({ tipo: 'extravio' }, 36), propor('reenviar'))).toMatchObject({ tipo: 'executar', custo: 60 })
   expect(avaliar(caso({ tipo: 'extravio' }, 36.01), propor('reenviar'))).toMatchObject({ tipo: 'aprovar', custo: 60.01 })

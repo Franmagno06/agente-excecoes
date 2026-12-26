@@ -85,6 +85,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
             {causa.reposicao > 0 && <div><dt>Para repor os produtos</dt><dd>{reais(causa.reposicao)}</dd></div>}
             {causa.id === 'prazo' && <div><dt>Ainda em trânsito, no prazo</dt><dd>{inteiro(prazo.emTransito)}</dd></div>}
           </dl>
+          {causa.id === 'prazo' && <p className="ajuda">Falso atraso é o pedido entregue até o prazo correto, ou que ainda está dentro dele. Entrega no fim de semana logo depois do prazo não entra aqui: conta como 1 dia de atraso. É uma escolha deste projeto.</p>}
           <Semanas semanas={causa.semanas} titulo="Casos por semana do pedido" />
           {causa.plano ? (
             <>

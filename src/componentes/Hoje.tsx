@@ -132,8 +132,17 @@ export function Hoje({ painel }: { painel: Painel }) {
     if (window.matchMedia('(max-width: 900px)').matches) painelDoCaso.current?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  const filtrados = casos.map((caso, i) => ({ caso, posicao: i + 1 })).filter(({ caso }) =>
-    !filtro || (filtro === 'aguardando' ? execucaoDe(caso.orderId)?.estado === 'aguardando' : filtro === 'andamento' ? caso.emAndamento : caso.tipo === filtro))
+  const passa = (caso: CasoPublico, f: string) =>
+    !f || (f === 'aguardando' ? execucaoDe(caso.orderId)?.estado === 'aguardando' : f === 'andamento' ? caso.emAndamento : caso.tipo === f)
+  /** O caso aberto acompanha o filtro, para ninguém agir em um pedido fora da lista. */
+  function filtrar(f: string) {
+    setFiltro(f)
+    setQuantos(PRIMEIROS)
+    const primeiro = casos.find(c => passa(c, f))
+    if (primeiro && !ocupado && !(atual && passa(atual, f))) setSelecionado(primeiro.orderId)
+  }
+
+  const filtrados = casos.map((caso, i) => ({ caso, posicao: i + 1 })).filter(({ caso }) => passa(caso, filtro))
   const indice = casos.findIndex(c => c.orderId === selecionado)
   const atual = casos[indice]
   const tiposNaFila = TIPOS.filter(t => casos.some(c => c.tipo === t))
@@ -163,7 +172,7 @@ export function Hoje({ painel }: { painel: Painel }) {
         <section className="cartao fila" ref={fila} aria-labelledby="titulo-fila">
           <div className="topo-fila">
             <h2 id="titulo-fila">Fila de hoje</h2>
-            <select aria-label="Filtrar a fila" value={filtro} onChange={e => { setFiltro(e.target.value); setQuantos(PRIMEIROS) }}>
+            <select aria-label="Filtrar a fila" value={filtro} onChange={e => filtrar(e.target.value)}>
               <option value="">Todos os casos</option>
               <option value="aguardando">Aguardando você</option>
               <option value="andamento">Aguardando cliente ou transportadora</option>

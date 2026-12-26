@@ -9,6 +9,7 @@ import type { Caso } from '../src/dominio/tipos'
 
 // Grava investigações reais, mostradas quando a cota da IA acaba. Continua de onde parou.
 // Uso: npm run gravar [-- quantos]. Com 0, só lista os casos escolhidos.
+const TOTAL = 20
 const SESSAO = '00000000-0000-4000-8000-0000000000aa'
 const parado = (c: Caso) => c.tipo === 'atraso_entrega' || c.tipo === 'rastreio_parado'
 const SITUACOES: [string, (c: Caso) => boolean][] = [
@@ -37,6 +38,8 @@ async function principal() {
     if (caso) escolhidos.set(caso, nome)
     else console.log(`Sem caso para: ${nome}`)
   }
+  // Situação que não entra na fila do dia dá lugar ao próximo de maior risco.
+  for (const [i, c] of fila.entries()) if (escolhidos.size < TOTAL && !escolhidos.has(c)) escolhidos.set(c, `${i + 1}º da fila`)
 
   // Só o modelo principal: a gravação precisa mostrar o agente no seu melhor.
   const modelo = criarModelo(MODELOS_AGENTE.slice(0, 1))

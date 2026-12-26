@@ -111,7 +111,7 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, semCota, 
           </button>
           <p className="ajuda">{semCota
             ? 'O limite de uso da IA foi atingido. Se este caso já tiver uma investigação gravada, ela aparece aqui.'
-            : 'O agente consulta o que precisa sobre cliente, padrões e custos. Depois decide o que fazer. Gastos acima de R$ 60 e reembolsos esperam sua aprovação.'}</p>
+            : 'O agente consulta o que precisa sobre cliente, padrões e custos. Depois decide o que fazer. Reembolsos, gastos acima de R$ 60 e reenvios de pedidos que já aguardam alguém esperam sua aprovação.'}</p>
         </div>
       )}
     </>

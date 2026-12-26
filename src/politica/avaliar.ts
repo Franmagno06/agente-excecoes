@@ -28,7 +28,7 @@ const LOTE_COM_VAZAMENTO = { sku: 'APC-1067', lote: 'L2607-B' }
 export const podeReporParado = (c: Caso) =>
   (c.tipo === 'atraso_entrega' || c.tipo === 'rastreio_parado') && !c.dataEntrega && c.diasAtraso > DIAS_PARA_REPOR_PEDIDO_PARADO
 
-const ESPERA: Record<string, string> = { aguardando_cliente: 'o cliente', aguardando_transportadora: 'a transportadora' }
+export const ESPERA: Record<string, string> = { aguardando_cliente: 'o cliente', aguardando_transportadora: 'a transportadora' }
 
 /** O que a pessoa precisa conferir e a conta não mostra. Não muda o veredito. */
 export function conferir(caso: Caso, acao: Acao): string {
@@ -65,6 +65,8 @@ export function avaliar(caso: Caso, { acao, trocarLote }: Proposta): Veredito {
   const custo = Math.round(caso.custoReenvio * 100) / 100
   if (parado) return { tipo: 'aprovar', custo, razao: 'O pedido original ainda pode chegar.' }
   const teto = reais(TETO_REENVIO_SEM_APROVACAO)
+  if (custo <= TETO_REENVIO_SEM_APROVACAO && ESPERA[caso.status])
+    return { tipo: 'aprovar', custo, razao: `O pedido já aguarda ${ESPERA[caso.status]}: confirme antes de reenviar.` }
   return custo <= TETO_REENVIO_SEM_APROVACAO
     ? { tipo: 'executar', custo, razao: `Reenvio dentro do limite de ${teto}.` }
     : { tipo: 'aprovar', custo, razao: `Reenvio acima do limite de ${teto}.` }

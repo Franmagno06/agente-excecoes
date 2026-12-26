@@ -9,7 +9,7 @@ import { resumirCausas } from '@/dominio/causas'
 import { comparar, filaPorRisco, riscoTotal } from '@/dominio/fila'
 import { NOME_DO_FOCO } from '@/dominio/focos'
 import { TIPOS, type Caso, type FocoId, type TipoExcecao } from '@/dominio/tipos'
-import { NOME_DA_ACAO } from '@/politica/avaliar'
+import { ESPERA, NOME_DA_ACAO } from '@/politica/avaliar'
 import { contaDoReenvio, reais } from '@/politica/valores'
 import { consultarOperacao, DIMENSOES, MEDIDAS, nomeDaDimensao, type Consulta, type Linha } from './consulta'
 import { temNumeroSemFonte } from './numeros'
@@ -79,7 +79,8 @@ function comparacoes(c: Caso): string {
   const opcoes = ([['reenviar', custo], ['reembolsar', c.valor], ['perda esperada se nada for feito', c.risco]] as const).toSorted((a, b) => a[1] - b[1])
   const teto = reais(TETO_REENVIO_SEM_APROVACAO)
   return `O reenvio custa ${contaDoReenvio(c.valor, custo)}. Do menor para o maior: ${opcoes.map(([nome, v]) => `${nome}, ${reais(v)}`).join('; ')}. `
-    + (custo > TETO_REENVIO_SEM_APROVACAO ? `O reenvio está acima do limite de ${teto}, por isso só uma pessoa pode aprovar.` : `O reenvio cabe no limite de ${teto} em que o agente age sozinho.`)
+    + (custo > TETO_REENVIO_SEM_APROVACAO ? `O reenvio está acima do limite de ${teto}, por isso só uma pessoa pode aprovar.`
+      : ESPERA[c.status] ? `O pedido já aguarda ${ESPERA[c.status]}, por isso só uma pessoa pode aprovar o reenvio.` : `O reenvio cabe no limite de ${teto} em que o agente age sozinho.`)
 }
 
 /** O mesmo que a tela mostra. A receita total fica no servidor. */
