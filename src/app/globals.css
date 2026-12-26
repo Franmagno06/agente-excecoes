@@ -243,6 +243,7 @@ output { font: 600 24px/32px var(--fonte-titulo), sans-serif; color: var(--azul)
   .numeros { grid-template-columns: 1fr 1fr; padding: 16px; }
 }
 @media (max-width: 520px) {
+  .aba { padding: 11px 6px; }
   h1 { font-size: 24px; line-height: 32px; }
   .linha { grid-template-columns: 18px 1fr auto; gap: 6px 10px; }
   .linha .etiqueta { grid-column: 2; grid-row: 2; justify-self: start; }

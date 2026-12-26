@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { enviar } from './enviar'
 
-const TELAS = [['/hoje', 'Hoje'], ['/causas', 'Causas'], ['/resultado', 'Resultado'], ['/perguntar', 'Perguntar']]
+const TELAS = [['/', 'Início'], ['/hoje', 'Hoje'], ['/causas', 'Causas'], ['/resultado', 'Resultado'], ['/perguntar', 'Perguntar']]
 
 export function Cabecalho() {
   const caminho = usePathname()
