@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Central de exceções
 
-## Getting Started
+Um agente de IA que prioriza, investiga e trata pedidos com problema: atraso, extravio, avaria, ruptura e outros sete tipos.
 
-First, run the development server:
+> Em construção. Os dados do desafio não estão neste repositório.
+
+## O que ele faz
+
+1. **Prioriza.** Ordena os pedidos pelo dinheiro em risco, não pela ordem de chegada, e separa os 150 que o time consegue tratar no dia.
+2. **Investiga.** O agente escolhe o que consultar: o cliente, problemas que se repetem ou os custos.
+3. **Age.** Executa sozinho o que não custa nada e reenvios de até R$ 60. O resto espera a aprovação de uma pessoa.
+
+O código faz as contas, o agente investiga e decide, e uma política fixa autoriza ou recusa. O modelo não consegue contornar a política. As mensagens são simuladas: nada é enviado.
+
+## Como o risco é calculado
+
+Risco = chance de cancelar × valor do pedido + metade da chance de recompra × ticket médio do cliente.
+
+As porcentagens são da empresa. São escolhas do projeto: contar uma única compra futura, o limite de R$ 60 e só repor um pedido parado depois de 10 dias úteis de atraso.
+
+## Rodar no computador
+
+Precisa do Node 24.
 
 ```bash
+npm install
+cp .env.example .env.local   # preencha GROQ_API_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Sem os valores do Supabase, o site usa casos fictícios em memória.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Feito com
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js, TypeScript, Supabase e modelos abertos no Groq. Construído com Claude Code.
