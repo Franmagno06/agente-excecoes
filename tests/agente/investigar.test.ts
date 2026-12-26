@@ -100,6 +100,11 @@ describe('decisão', () => {
     expect(recebidas[2].msgs.at(-1)!.content).toMatch(/recusada.*aceitas neste pedido: pedir_dado_cliente\./)
     expect(final).toMatchObject({ estado: 'executada', proposta: { acao: 'pedir_dado_cliente' } })
   })
+  test('a situação chega ao modelo como texto, sem o nome interno', async () => {
+    const { recebidas } = await rodar(criarCaso({ status: 'aguardando_cliente' }), [custos(), agir('reenviar')])
+    expect(recebidas[0].msgs[1].content).toContain('aguardando cliente')
+    expect(JSON.stringify(recebidas[0].msgs)).not.toContain('aguardando_cliente')
+  })
   test('a segunda recusa encaminha a uma pessoa, sem ação', async () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('cobrar_transportadora'), agir('pedir_dado_cliente')])
     expect(final).toMatchObject({ estado: 'encaminhada', custo: 0, proposta: null })
