@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { TIPOS, type Pedido, type TipoExcecao } from '@/dominio/tipos'
 import { calcularCaso } from '@/dominio/risco'
-import { ACOES, avaliar, type Acao, type Proposta } from '@/politica/avaliar'
+import { ACOES, acoesAceitas, avaliar, type Acao, type Proposta } from '@/politica/avaliar'
 import { cliente, pedido, transporte } from '../ficticios'
 
 const caso = (p: Partial<Pedido> = {}, frete = 12) => calcularCaso(pedido(p), cliente(), transporte({ frete }))
@@ -30,6 +30,14 @@ describe('ações aceitas por tipo de exceção', () => {
 test('cobrar e pedir dado executam sem custo', () => {
   expect(avaliar(caso(), propor('cobrar_transportadora'))).toMatchObject({ tipo: 'executar', custo: 0 })
   expect(avaliar(caso({ tipo: 'endereco_divergente' }), propor('pedir_dado_cliente'))).toMatchObject({ tipo: 'executar', custo: 0 })
+})
+test('as ações aceitas seguem o tipo, o atraso e a entrega', () => {
+  expect(acoesAceitas(caso({ tipo: 'devolvido_transportadora' }))).toEqual(['pedir_dado_cliente'])
+  expect(acoesAceitas(caso({ tipo: 'ruptura_pos_venda' }))).toEqual(['reembolsar'])
+  expect(acoesAceitas(caso({ tipo: 'extravio' }))).toEqual(['reenviar', 'reembolsar'])
+  expect(acoesAceitas(caso({ tipo: 'rastreio_parado', dataPedido: '2026-09-15' }))).toEqual(['cobrar_transportadora'])
+  expect(acoesAceitas(caso({ tipo: 'rastreio_parado', dataPedido: '2026-08-07' }))).toEqual(['cobrar_transportadora', 'reenviar', 'reembolsar'])
+  expect(acoesAceitas(caso({ tipo: 'vazamento_produto', sku: 'APC-1067', lote: 'L2607-B' }))).toContain('reenviar')
 })
 test('reenvio barato espera aprovação se o pedido já aguarda alguém', () => {
   for (const status of ['aguardando_cliente', 'aguardando_transportadora'])

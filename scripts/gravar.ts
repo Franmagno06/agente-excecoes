@@ -8,7 +8,7 @@ import { filaPorRisco } from '../src/dominio/fila'
 import type { Caso } from '../src/dominio/tipos'
 
 // Grava investigações reais, mostradas quando a cota da IA acaba. Continua de onde parou.
-// Uso: npm run gravar [-- quantos]. Com 0, só lista os casos escolhidos.
+// Uso: npm run gravar [-- quantos [pedidos a gravar de novo]]. Com 0, só lista. Vale a gravação mais recente de cada pedido.
 const TOTAL = 20
 const SESSAO = '00000000-0000-4000-8000-0000000000aa'
 const parado = (c: Caso) => c.tipo === 'atraso_entrega' || c.tipo === 'rastreio_parado'
@@ -29,6 +29,7 @@ async function principal() {
   const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: chave } = process.env
   if (!url || !chave) throw new Error('As gravações ficam no banco: defina SUPABASE_URL e SUPABASE_SECRET_KEY.')
   const quantos = Number(process.argv[2] ?? Infinity)
+  const refazer = process.argv.slice(3)
   const repo = repositorio()
   const casos = await repo.todosOsCasos()
   const fila = filaPorRisco(casos).slice(0, CASOS_POR_DIA)
@@ -45,7 +46,7 @@ async function principal() {
   const modelo = criarModelo(MODELOS_AGENTE.slice(0, 1))
   let feitos = 0
   for (const [caso, nome] of escolhidos) {
-    const pronta = await repo.gravacao(caso.orderId) !== null
+    const pronta = !refazer.includes(caso.orderId) && await repo.gravacao(caso.orderId) !== null
     console.log(`${pronta ? 'pronta  ' : 'pendente'} ${caso.orderId} ${caso.tipo} (${nome})`)
     if (pronta || feitos >= quantos) continue
     if (feitos++) await new Promise(r => setTimeout(r, 60_000)) // limite de tokens por minuto

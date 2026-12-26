@@ -71,3 +71,7 @@ export function avaliar(caso: Caso, { acao, trocarLote }: Proposta): Veredito {
     ? { tipo: 'executar', custo, razao: `Reenvio dentro do limite de ${teto}.` }
     : { tipo: 'aprovar', custo, razao: `Reenvio acima do limite de ${teto}.` }
 }
+
+/** O que a política não recusa neste pedido, além de encaminhar. Evita que o agente gaste chamadas com ações sem saída. */
+export const acoesAceitas = (caso: Caso): Acao[] =>
+  ACOES.filter(acao => acao !== 'encaminhar' && avaliar(caso, { acao, motivo: '', mensagem: '', trocarLote: true }).tipo !== 'recusar')

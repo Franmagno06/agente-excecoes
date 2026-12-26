@@ -94,6 +94,12 @@ describe('decisão', () => {
     expect(final.estado).toBe('executada')
     expect(recebidas[2].msgs.at(-1)).toMatchObject({ role: 'tool', content: expect.stringContaining('não resolve este tipo') })
   })
+  test('o agente sabe quais ações são aceitas desde o começo, e de novo na recusa', async () => {
+    const { final, recebidas } = await rodar(criarCaso({ tipo: 'devolvido_transportadora' }), [custos(), agir('cobrar_transportadora'), agir('pedir_dado_cliente')])
+    expect(recebidas[0].msgs[1].content).toMatch(/aceitas neste pedido: pedir_dado_cliente\./)
+    expect(recebidas[2].msgs.at(-1)!.content).toMatch(/recusada.*aceitas neste pedido: pedir_dado_cliente\./)
+    expect(final).toMatchObject({ estado: 'executada', proposta: { acao: 'pedir_dado_cliente' } })
+  })
   test('a segunda recusa encaminha a uma pessoa, sem ação', async () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('cobrar_transportadora'), agir('pedir_dado_cliente')])
     expect(final).toMatchObject({ estado: 'encaminhada', custo: 0, proposta: null })
