@@ -1,15 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import { DO_CASO } from '@/chat/prontas'
 import type { CasoPublico, ExecucaoPublica } from '@/dados/publico'
 import type { Passo } from '@/dados/repositorio'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { reais } from '@/politica/valores'
 import { Etiqueta } from './Hoje'
+import { Pergunte } from './Pergunte'
+import { Risco } from './Risco'
 import { NOME_DO_TIPO } from './textos'
 
 const APROVAR = { reenviar: 'Aprovar reenvio', reembolsar: 'Aprovar reembolso' } as Record<string, string>
-const porcento = (v: number) => `${Math.round(v * 100)}%`
 
 function Passos({ passos }: { passos: Passo[] }) {
   return (
@@ -62,14 +64,7 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, aoInvesti
         <div><dt>Atraso real</dt><dd>{caso.diasAtraso ? `${caso.diasAtraso} ${caso.diasAtraso === 1 ? 'dia útil' : 'dias úteis'}` : 'Dentro do prazo'}</dd></div>
         <div><dt>Transportadora</dt><dd>{caso.transportadora}, {caso.uf}</dd></div>
       </dl>
-      <div className="conta">
-        <strong>Por que está em {posicao}º lugar</strong>
-        <p><span>Cancelar este pedido{caso.riscoCancelamento > 0 && `: ${porcento(caso.chanceCancelar)} × ${reais(caso.valor)} (valor do pedido)`}</span><span>{reais(caso.riscoCancelamento)}</span></p>
-        <small>{caso.riscoCancelamento > 0 ? `${porcento(caso.chanceCancelar)} é a chance de cancelar com ${caso.motivoCancelamento}.` : `Não entra na conta: ${caso.motivoCancelamento}.`}</small>
-        <p><span>Cliente não voltar: metade de {porcento(caso.chanceRecompra)} × {reais(caso.ticketMedio)} (ticket médio)</span><span>{reais(caso.riscoRecompra)}</span></p>
-        <small>Cliente {caso.altoValor ? 'de alto valor' : 'comum'}, {caso.nPedidos} {caso.nPedidos === 1 ? 'pedido' : 'pedidos'}: {porcento(caso.chanceRecompra)} de chance de voltar a comprar. Um problema mal resolvido reduz essa chance pela metade.</small>
-        <p className="total"><span>Total em risco</span><span>{reais(caso.risco)}</span></p>
-      </div>
+      <Risco caso={caso} posicao={posicao} />
 
       {mostrada?.gravada && (
         <p className="gravada">Execução gravada em {new Date(mostrada.criadaEm).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. O limite da IA para hoje acabou, então este é um exemplo real já registrado, só para leitura.</p>
@@ -90,6 +85,9 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, aoInvesti
             ? <p className="mensagem">{proposta.mensagem}</p>
             : <textarea className="mensagem" aria-labelledby="titulo-mensagem" value={rascunho} maxLength={1200} rows={5} autoFocus onChange={e => setRascunho(e.target.value)} />}
         </div>
+      )}
+      {proposta && !mostrada?.gravada && (
+        <Pergunte contexto={{ tipo: 'caso', orderId: caso.orderId }} prontas={DO_CASO} exemplo="Pergunte sobre este caso" titulo={aguardando ? 'Pergunte antes de aprovar' : 'Pergunte sobre este caso'} />
       )}
       {aguardando && (
         <div className="acoes">

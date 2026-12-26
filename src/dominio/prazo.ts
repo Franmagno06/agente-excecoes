@@ -25,3 +25,9 @@ export function diasUteisAtraso(prazo: string, fim: string): number {
   for (let dia = paraMs(prazo); dia < paraMs(fim); dia += DIA) if (ehDiaUtil(dia)) dias++
   return dias
 }
+
+/** Segunda-feira da semana desta data. */
+export function semanaDe(data: string, somar = 0): string {
+  const dia = paraMs(data)
+  return paraTexto(dia - ((new Date(dia).getUTCDay() + 6) % 7) * DIA + somar * 7 * DIA)
+}

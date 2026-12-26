@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
+import { resumirCausas } from '@/dominio/causas'
 import { comparar, riscoTotal } from '@/dominio/fila'
 import { montarCasos } from '@/dominio/limpeza'
 
@@ -28,6 +29,14 @@ describe.skipIf(!dir || !existsSync(dir))('totais com os dados reais', () => {
     expect(['rota-nordeste', 'noite-cd2', 'carga-norte', 'imp-02', 'lote-l2607b'].map(n)).toEqual([390, 210, 98, 77, 74])
     expect(casos.filter(c => !c.foco && !c.falsoAtraso)).toHaveLength(1082)
     expect(casos.filter(c => !c.foco && c.falsoAtraso)).toHaveLength(69)
+  })
+  test('causas', () => {
+    const { processo, casoACaso, focos, prazo } = resumirCausas(casos)
+    expect([processo.casos, casoACaso.casos, prazo.casos, prazo.emTransito]).toEqual([918, 1082, 147, 72])
+    perto(processo.risco, 19454)
+    perto(casoACaso.risco, 17490)
+    expect(focos.map(f => [f.id, f.casos, f.universo])).toEqual([
+      ['rota-nordeste', 390, 666], ['noite-cd2', 210, 278], ['carga-norte', 98, 186], ['imp-02', 77, 130], ['lote-l2607b', 74, 111]])
   })
   test.each([[1, 11466, 3017], [3, 21971, 11171], [5, 27079, 17369], [10, 34806, 32297]])(
     'cobertura em %i dia(s)', (dias, risco, chegada) => {

@@ -8,7 +8,7 @@ const EXIGE_REPOSICAO = new Set<TipoExcecao>([
 ])
 
 // Tabela da empresa: dias úteis de atraso e chance de o cliente cancelar.
-const FAIXAS = [
+export const FAIXAS = [
   { ate: 0, chance: 0, texto: 'o prazo ainda não venceu' },
   { ate: 2, chance: 0.04, texto: 'atraso de 1 a 2 dias úteis' },
   { ate: 5, chance: 0.1, texto: 'atraso de 3 a 5 dias úteis' },

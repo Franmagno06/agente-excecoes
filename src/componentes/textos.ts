@@ -16,3 +16,4 @@ export const ETIQUETA: Partial<Record<Estado, [texto: string, classe: string]>> 
 export const mil = (v: number) =>
   `R$ ${(v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mil`
 export const inteiro = (v: number) => v.toLocaleString('pt-BR')
+export const porcento = (v: number) => `${Math.round(v * 100)}%`

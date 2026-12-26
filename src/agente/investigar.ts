@@ -59,7 +59,7 @@ A mensagem:
 const centavos = (v: number) => Math.round(v * 100) / 100
 
 // Lista fechada de campos: o ID e a receita do cliente nunca vão para a IA.
-function descrever(c: Caso): string {
+export function descrever(c: Caso): string {
   return JSON.stringify({
     hoje: DATA_REFERENCIA, pedido: c.orderId, marca: c.marca, problema: c.tipo, status: c.status,
     produto: c.descricao, sku: c.sku, quantidade: c.qtdItens, valor_pedido: c.valor,

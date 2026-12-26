@@ -1,3 +1,4 @@
+import type { CausaId } from '@/dominio/causas'
 import type { Caso } from '@/dominio/tipos'
 import type { Proposta } from '@/politica/avaliar'
 
@@ -12,6 +13,9 @@ export type Execucao = {
   id: string; sessao: string; orderId: string; estado: Estado; passos: Passo[]; proposta: Proposta | null
   custo: number; modelo: string | null; gravada: boolean; criadaEm: string
 }
+export type Plano = { evidencia: string; correcao: string; responsavel: string; medida: string }
+export type PlanoSalvo = Plano & { criadoEm: string }
+export type DecisaoPlano = { foco: CausaId; decisao: 'aprovada' | 'recusada'; criadaEm: string }
 export type TipoUso = 'caso' | 'pergunta'
 
 export const LIMITE_DIARIO: Record<TipoUso, number> = { caso: 5, pergunta: 10 }
@@ -35,6 +39,12 @@ export interface Repositorio {
   /** Devolve quantos foram encerrados agora. */
   limparFalsos(sessao: string): Promise<number>
   falsosEncerrados(sessao: string): Promise<number>
+  /** Um plano por causa, igual para todos os visitantes. A decisão é de cada um. */
+  planos(): Promise<Partial<Record<CausaId, PlanoSalvo>>>
+  guardarPlano(foco: CausaId, plano: Plano, modelo: string): Promise<void>
+  decisoesPlanos(sessao: string): Promise<DecisaoPlano[]>
+  /** false se o plano não existe ou se este visitante já decidiu. */
+  decidirPlano(sessao: string, foco: CausaId, decisao: DecisaoPlano['decisao']): Promise<boolean>
   /** Apaga as ações do visitante. A cota do dia continua gasta. */
   reiniciar(sessao: string): Promise<void>
   consumir(sessao: string, tipo: TipoUso): Promise<{ ok: boolean; restante: number }>

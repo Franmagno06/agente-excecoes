@@ -3,7 +3,7 @@ export const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency
 const NUMERO = String.raw`\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?(?!\d)`
 const EM_REAIS = new RegExp(String.raw`R\$\s*(${NUMERO})|(${NUMERO})\s*reais`, 'gi')
 
-function paraNumero(texto: string): number {
+export function paraNumero(texto: string): number {
   const milhar = /^\d{1,3}(\.\d{3})+/.test(texto)
   return Number((milhar ? texto.replaceAll('.', '') : texto).replace(',', '.'))
 }

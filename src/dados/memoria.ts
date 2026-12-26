@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import type { CausaId } from '@/dominio/causas'
 import type { Caso } from '@/dominio/tipos'
 import { filaDoVisitante } from './casos'
-import { LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type Execucao, type Repositorio } from './repositorio'
+import { LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type DecisaoPlano, type Execucao, type PlanoSalvo, type Repositorio } from './repositorio'
 
 const diaEmSaoPaulo = (ms: number) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 const LIVRE = new Set(['recusada', 'falhou'])
@@ -9,6 +10,8 @@ const LIVRE = new Set(['recusada', 'falhou'])
 /** Usada nos testes e quando o projeto roda sem banco. */
 export function criarMemoria(casos: Caso[], agora: () => number = Date.now): Repositorio {
   let execucoes: Execucao[] = []
+  const planos: Partial<Record<CausaId, PlanoSalvo>> = {}
+  let decisoes: (DecisaoPlano & { sessao: string })[] = []
   const falsos = new Map<string, number>()
   const usos = new Map<string, number>()
   const achar = (id: string) => execucoes.find(e => e.id === id)
@@ -58,7 +61,16 @@ export function criarMemoria(casos: Caso[], agora: () => number = Date.now): Rep
       return total
     },
     falsosEncerrados: async sessao => falsos.get(sessao) ?? 0,
+    planos: async () => structuredClone(planos),
+    async guardarPlano(foco, plano) { planos[foco] = { ...plano, criadoEm: new Date(agora()).toISOString() } },
+    decisoesPlanos: async sessao => decisoes.filter(d => d.sessao === sessao).map(({ foco, decisao, criadaEm }) => ({ foco, decisao, criadaEm })).reverse(),
+    async decidirPlano(sessao, foco, decisao) {
+      if (!planos[foco] || decisoes.some(d => d.sessao === sessao && d.foco === foco)) return false
+      decisoes.push({ sessao, foco, decisao, criadaEm: new Date(agora()).toISOString() })
+      return true
+    },
     async reiniciar(sessao) {
+      decisoes = decisoes.filter(d => d.sessao !== sessao)
       execucoes = execucoes.filter(e => e.gravada || e.sessao !== sessao)
       falsos.delete(sessao)
     },

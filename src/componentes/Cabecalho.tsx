@@ -1,9 +1,14 @@
 'use client'
 
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { enviar } from './enviar'
 
+const TELAS = [['/hoje', 'Hoje'], ['/causas', 'Causas'], ['/resultado', 'Resultado'], ['/perguntar', 'Perguntar']]
+
 export function Cabecalho() {
+  const caminho = usePathname()
   const dialogo = useRef<HTMLDialogElement>(null)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -15,14 +20,13 @@ export function Cabecalho() {
 
   return (
     <header className="cabecalho">
-      <span className="marca">Destrava <small>central de exceções</small></span>
+      <Link href="/" className="marca">Destrava <small>central de exceções</small></Link>
       <nav aria-label="Telas">
-        <span className="aba ativa" aria-current="page">Hoje</span>
-        {['Causas', 'Resultado', 'Perguntar'].map(nome => (
-          <span key={nome} className="aba" title="Em construção" aria-disabled="true">{nome}</span>
+        {TELAS.map(([href, nome]) => (
+          <Link key={href} href={href} className="aba" aria-current={caminho === href ? 'page' : undefined}>{nome}</Link>
         ))}
       </nav>
-      <button className="reiniciar" onClick={() => dialogo.current?.showModal()}>Reiniciar demo</button>
+      {caminho !== '/' && <button className="reiniciar" onClick={() => dialogo.current?.showModal()}>Reiniciar demo</button>}
       <dialog ref={dialogo} aria-labelledby="titulo-reiniciar">
         <h2 id="titulo-reiniciar">Reiniciar a demonstração?</h2>
         <p>As suas ações serão apagadas e a fila volta ao começo. O limite de casos ao vivo de hoje não muda.</p>

@@ -107,6 +107,21 @@ export function contrato(nome: string, criar: () => Ambiente) {
       expect(await repo.falsosEncerrados(b)).toBeGreaterThan(0)
       expect(await repo.consumir(a, 'caso')).toEqual({ ok: true, restante: 3 })
     })
+    test('a decisão sobre o plano vale uma vez, só para o visitante, e some ao reiniciar', async () => {
+      const existe = Boolean((await repo.planos())['imp-02'])
+      if (!existe) {
+        expect(await repo.decidirPlano(a, 'imp-02', 'aprovada')).toBe(false)
+        if (nome === 'no Supabase') return // Não grava plano de teste no banco real.
+        await repo.guardarPlano('imp-02', { evidencia: 'e', correcao: 'c', responsavel: 'r', medida: 'm' }, 'modelo-x')
+      }
+      const r = await Promise.all([repo.decidirPlano(a, 'imp-02', 'aprovada'), repo.decidirPlano(a, 'imp-02', 'aprovada')])
+      expect(r.sort()).toEqual([false, true])
+      expect(await repo.decisoesPlanos(a)).toMatchObject([{ foco: 'imp-02', decisao: 'aprovada' }])
+      expect(await repo.decisoesPlanos(b)).toEqual([])
+      await repo.reiniciar(a)
+      expect(await repo.decisoesPlanos(a)).toEqual([])
+      expect((await repo.planos())['imp-02']).toBeDefined()
+    })
     test('a cota é de 5 casos, mesmo com pedidos simultâneos, e separada da de perguntas', async () => {
       const r = await Promise.all(Array.from({ length: 7 }, () => repo.consumir(a, 'caso')))
       expect(r.filter(x => x.ok)).toHaveLength(5)

@@ -8,10 +8,10 @@ export type MensagemModelo =
   | { role: 'tool'; content: string; tool_call_id: string }
 export type Ferramenta = { nome: string; descricao: string; parametros: Record<string, unknown> }
 export type Resposta = { mensagem: Extract<MensagemModelo, { role: 'assistant' }>; modelo: string; tokens: number }
-export type Modelo = (msgs: MensagemModelo[], ferramentas: Ferramenta[]) => Promise<Resposta>
+export type Modelo = (msgs: MensagemModelo[], ferramentas: Ferramenta[], obrigatoria?: boolean) => Promise<Resposta>
 
 export class SemCota extends Error {
-  constructor() { super('O limite gratuito da IA acabou por enquanto.') }
+  constructor(aviso = 'O limite gratuito da IA acabou por enquanto.') { super(aviso) }
 }
 
 const ENDERECO = 'https://api.groq.com/openai/v1/chat/completions'
@@ -20,7 +20,7 @@ const dormir = (segundos: number) => new Promise(r => setTimeout(r, segundos * 1
 /** Tenta os modelos em ordem. Espera limites curtos (até esperaMaxima segundos por chamada) antes de trocar. */
 export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; esperaMaxima?: number } = {}): Modelo {
   const buscar = opcoes.fetch ?? fetch
-  return async (msgs, ferramentas) => {
+  return async (msgs, ferramentas, obrigatoria) => {
     const chave = process.env.GROQ_API_KEY
     if (!chave) throw new Error('Defina GROQ_API_KEY no .env.local.')
     let esperaRestante = opcoes.esperaMaxima ?? 60
@@ -36,6 +36,7 @@ export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; e
             model: modelo, messages: msgs, temperature: 0.2, max_completion_tokens: 1500,
             ...(modelo.startsWith('openai/gpt-oss') && { reasoning_effort: 'low' }),
             ...(ferramentas.length && {
+              ...(obrigatoria && { tool_choice: 'required' }),
               tools: ferramentas.map(f => ({
                 type: 'function', function: { name: f.nome, description: f.descricao, parameters: f.parametros },
               })),

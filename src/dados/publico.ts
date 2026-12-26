@@ -1,7 +1,9 @@
+import { resumirCausas, somarReposicao, type CausaId } from '@/dominio/causas'
 import { CASOS_POR_DIA, CHANCE_RECOMPRA, RECEITA_ALTO_VALOR } from '@/dominio/config'
 import { comparar, filaPorRisco, riscoTotal } from '@/dominio/fila'
 import { chanceCancelar, motivoCancelamento } from '@/dominio/risco'
 import type { Caso } from '@/dominio/tipos'
+import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { reais } from '@/politica/valores'
 import { MINUTOS_ATE_LIBERAR, type Estado, type Execucao, type Passo, type Repositorio } from './repositorio'
 
@@ -9,6 +11,8 @@ export type ExecucaoPublica = Omit<Execucao, 'sessao'>
 /** Uma linha da resposta de /api/investigar. A última é sempre a execução, ou um erro. */
 export type Evento = { passo: Passo } | { execucao: ExecucaoPublica } | { erro: string }
 export type CasoPublico = ReturnType<typeof paraPublico>
+export type PainelCausas = Awaited<ReturnType<typeof montarCausas>>
+export type PainelResultado = Awaited<ReturnType<typeof montarResultado>>
 export type Painel = Awaited<ReturnType<typeof montarPainel>>
 
 const RESOLVIDO = new Set<Estado>(['executada', 'aprovada'])
@@ -41,10 +45,11 @@ export function execucaoPublica(e: Execucao, agora = Date.now()): ExecucaoPublic
 }
 
 /** Tudo o que a tela Hoje mostra para um visitante. */
-export async function montarPainel(repo: Repositorio, sessao: string, agora = Date.now()) {
+export async function montarPainel(repo: Repositorio, sessao: string, instante?: number) {
   const [todos, registro, falsosEncerrados] = await Promise.all([
     repo.todosOsCasos(), repo.registro(sessao), repo.falsosEncerrados(sessao),
   ])
+  const agora = instante ?? Date.now()
   const execucoes: Record<string, ExecucaoPublica> = {}
   for (const e of registro) {
     if (e.estado === 'falhou' && !e.passos.length) continue
@@ -62,5 +67,45 @@ export async function montarPainel(repo: Repositorio, sessao: string, agora = Da
       falsosEncerrados,
       aguardando: Object.values(execucoes).filter(e => e.estado === 'aguardando').length,
     },
+  }
+}
+
+/** Tudo o que a tela Causas mostra: cinco focos e o erro no prazo, com o plano de cada um. */
+export async function montarCausas(repo: Repositorio, sessao: string) {
+  const [casos, planos, decisoes] = await Promise.all([repo.todosOsCasos(), repo.planos(), repo.decisoesPlanos(sessao)])
+  const { focos, prazo, ...totais } = resumirCausas(casos)
+  const comPlano = (id: CausaId) => ({ plano: planos[id] ?? null, decisao: decisoes.find(d => d.foco === id)?.decisao ?? null })
+  return {
+    ...totais, prazo,
+    causas: [
+      ...focos.map(f => ({ ...f, id: f.id as CausaId, ...comPlano(f.id) })),
+      { id: 'prazo' as CausaId, nome: 'Prazo calculado errado', grupo: '', universo: 0, casos: prazo.casos, falsos: prazo.casos, risco: 0, reposicao: 0, semanas: prazo.semanas, ...comPlano('prazo') },
+    ],
+  }
+}
+
+const PERIODOS = [1, 3, 5, 10]
+
+/** Tudo o que a tela Resultado mostra. A taxa de casos resolvidos é aplicada no navegador. */
+export async function montarResultado(repo: Repositorio, sessao: string) {
+  const [casos, execucoes, decisoes] = await Promise.all([repo.todosOsCasos(), repo.registro(sessao), repo.decisoesPlanos(sessao)])
+  const nomes = Object.fromEntries(resumirCausas(casos).focos.map(f => [f.id, f.nome])) as Partial<Record<CausaId, string>>
+  const agora = Date.now()
+  const publicas = execucoes.map(e => execucaoPublica(e, agora))
+  return {
+    risco: riscoTotal(casos),
+    reposicao: somarReposicao(casos),
+    periodos: PERIODOS.map(dias => { const { risco, chegada } = comparar(casos, dias, 1); return { dias, risco, chegada } }),
+    registro: [
+      ...publicas.map(e => ({
+        quando: e.criadaEm, assunto: e.orderId, estado: e.estado,
+        texto: e.proposta ? `${NOME_DA_ACAO[e.proposta.acao]}${e.custo ? `, ${reais(e.custo)}` : ''}` : 'Investigação sem ação',
+      })),
+      ...decisoes.map(d => ({ quando: d.criadaEm, assunto: nomes[d.foco] ?? 'Cálculo do prazo', estado: d.decisao, texto: 'Plano de ação' })),
+    ].sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando)),
+    mensagens: publicas.filter(e => RESOLVIDO.has(e.estado) && e.proposta?.mensagem).map(e => ({
+      orderId: e.orderId, quando: e.criadaEm, texto: e.proposta!.mensagem,
+      para: e.proposta!.acao === 'cobrar_transportadora' ? 'Transportadora' : 'Cliente',
+    })),
   }
 }

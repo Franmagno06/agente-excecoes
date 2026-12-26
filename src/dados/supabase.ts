@@ -1,10 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { CausaId } from '@/dominio/causas'
 import type { Caso } from '@/dominio/tipos'
 import type { Proposta } from '@/politica/avaliar'
 import { filaDoVisitante } from './casos'
-import { LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type Execucao, type Passo, type Repositorio } from './repositorio'
+import { LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type DecisaoPlano, type Execucao, type Passo, type Plano, type Repositorio } from './repositorio'
 
 const VIOLACAO_UNICA = '23505'
+const SEM_REFERENCIA = '23503'
 const PAGINA = 1000
 
 type Linha = {
@@ -88,7 +90,24 @@ export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
       const linha = conferir(await db.from('falsos_encerrados').select('quantidade').eq('sessao', sessao).maybeSingle())
       return (linha as { quantidade: number } | null)?.quantidade ?? 0
     },
+    async planos() {
+      const linhas = conferir(await db.from('planos').select('foco, conteudo, criado_em')) as { foco: CausaId; conteudo: Plano; criado_em: string }[]
+      return Object.fromEntries(linhas.map(l => [l.foco, { ...l.conteudo, criadoEm: l.criado_em }]))
+    },
+    async guardarPlano(foco, plano, modelo) {
+      conferir(await db.from('planos').upsert({ foco, conteudo: plano, modelo, criado_em: new Date().toISOString() }))
+    },
+    decisoesPlanos: async sessao => (conferir(await db.from('decisoes_plano').select('foco, decisao, criada_em').eq('sessao', sessao)
+      .order('criada_em', { ascending: false })) as { foco: CausaId; decisao: DecisaoPlano['decisao']; criada_em: string }[])
+      .map(l => ({ foco: l.foco, decisao: l.decisao, criadaEm: l.criada_em })),
+    async decidirPlano(sessao, foco, decisao) {
+      const { error } = await db.from('decisoes_plano').insert({ sessao, foco, decisao })
+      if (error?.code === VIOLACAO_UNICA || error?.code === SEM_REFERENCIA) return false
+      conferir({ data: null, error })
+      return true
+    },
     async reiniciar(sessao) {
+      conferir(await db.from('decisoes_plano').delete().eq('sessao', sessao))
       conferir(await db.from('execucoes').delete().eq('sessao', sessao).eq('gravada', false))
       conferir(await db.from('falsos_encerrados').delete().eq('sessao', sessao))
     },
