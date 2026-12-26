@@ -76,6 +76,7 @@ p.aviso:empty { display: none; }
 .descricao small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--suave); }
 .valor { text-align: right; white-space: nowrap; }
 .vazio { padding: 24px 16px; border-top: 1px solid var(--linha); color: var(--suave); }
+.fora-do-dia { padding: 12px 16px; border-top: 1px solid var(--linha); font-size: 13px; line-height: 18px; color: var(--suave); }
 .rodape-fila { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--linha); }
 .rodape-fila .botao { margin-left: auto; }
 
@@ -83,7 +84,7 @@ p.aviso:empty { display: none; }
 .lado { min-width: 0; scroll-margin-top: 16px; }
 .voltar { display: none; }
 .titulo-caso { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.fatos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; }
+.fatos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
 .fatos dd { margin-top: 2px; font-weight: 600; }
 .conta, .decisao { display: grid; gap: 6px; padding: 14px 16px; border-radius: 8px; }
 .conta { background: var(--fundo); }
@@ -254,7 +255,6 @@ output { font: 600 24px/32px var(--fonte-titulo), sans-serif; color: var(--azul)
   .topo-fila span { display: none; }
   .rodape-fila { flex-wrap: wrap; justify-content: space-between; }
   .rodape-fila .botao { flex: 1 0 100%; }
-  .fatos { grid-template-columns: 1fr 1fr; }
   .passos li, .plano div { grid-template-columns: 1fr; }
   .divisao, .pergunte.cartao { padding: 16px; }
   .barras li { grid-template-columns: 88px 1fr; }

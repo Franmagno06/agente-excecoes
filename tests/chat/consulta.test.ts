@@ -38,3 +38,8 @@ test('nunca passa de 10 linhas', () => {
   const muitos = Array.from({ length: 25 }, (_, i) => criarCaso({ orderId: `P${i}`, descricao: `Produto ${i}` }))
   expect(consultarOperacao(muitos, { medida: 'casos', filtros: {}, agruparPor: 'produto' })).toMatchObject({ linhas: { length: 10 }, total: 25 })
 })
+test('a fonte e as linhas usam nomes escritos como na tela', () => {
+  const falha = criarCaso({ orderId: 'G', tipo: 'falha_personalizacao', maquina: 'IMP-02' })
+  expect(consultarOperacao([falha], { medida: 'casos', filtros: { tipo: 'falha personalizacao', maquina: 'IMP-02' }, agruparPor: 'tipo' }))
+    .toMatchObject({ fonte: '1 caso com tipo: personalização, máquina: IMP-02', linhas: [{ rotulo: 'personalização', valor: 1 }] })
+})

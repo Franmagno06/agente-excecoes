@@ -28,6 +28,16 @@ const LOTE_COM_VAZAMENTO = { sku: 'APC-1067', lote: 'L2607-B' }
 export const podeReporParado = (c: Caso) =>
   (c.tipo === 'atraso_entrega' || c.tipo === 'rastreio_parado') && !c.dataEntrega && c.diasAtraso > DIAS_PARA_REPOR_PEDIDO_PARADO
 
+const ESPERA: Record<string, string> = { aguardando_cliente: 'o cliente', aguardando_transportadora: 'a transportadora' }
+
+/** O que a pessoa precisa conferir e a conta não mostra. Não muda o veredito. */
+export function conferir(caso: Caso, acao: Acao): string {
+  return [
+    ESPERA[caso.status] && `Este pedido já aguarda ${ESPERA[caso.status]}. Os dados não dizem o que falta.`,
+    acao === 'reenviar' && caso.foco === 'imp-02' && 'O item novo precisa sair de outra impressora: a IMP-02 concentra as falhas.',
+  ].filter(Boolean).join(' ')
+}
+
 const recusar = (razao: string): Veredito => ({ tipo: 'recusar', custo: 0, razao })
 
 /** Última palavra sobre a ação proposta pelo agente. Não depende do modelo e não pode ser contornada por ele. */

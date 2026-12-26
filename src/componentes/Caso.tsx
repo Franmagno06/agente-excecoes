@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { DO_CASO } from '@/chat/prontas'
 import type { CasoPublico, ExecucaoPublica } from '@/dados/publico'
 import type { Passo } from '@/dados/repositorio'
+import { NOME_DO_FOCO } from '@/dominio/focos'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { contaDoReenvio, reais } from '@/politica/valores'
 import { Etiqueta } from './Hoje'
@@ -39,7 +40,7 @@ function Decisao({ valor, execucao: { estado, proposta, custo, passos } }: { val
     falhou: ['A investigação não terminou', 'Nenhuma ação foi feita. Você pode tentar de novo.', 'neutra'],
     investigando: ['Investigação em andamento', 'O agente continua no servidor. Esta tela se atualiza sozinha.', 'neutra'],
   }[estado]
-  return <div className={`decisao ${classe}`}><strong>{titulo}</strong><p>{texto}</p>{proposta?.acao === 'reenviar' && custo > 0 && <small>Custo do reenvio: {contaDoReenvio(valor, custo)}.</small>}</div>
+  return <div className={`decisao ${classe}`}><strong>{titulo}</strong><p>{texto}</p>{proposta?.acao === 'reenviar' && custo > 0 && <small>Custo do reenvio: {contaDoReenvio(valor, custo)}. Os dados não mostram se há estoque.</small>}</div>
 }
 
 export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, semCota, aoInvestigar, aoDecidir }: {
@@ -63,7 +64,9 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, semCota, 
         <div><dt>Valor</dt><dd>{reais(caso.valor)}</dd></div>
         <div><dt>Atraso real</dt><dd>{caso.diasAtraso ? `${caso.diasAtraso} ${caso.diasAtraso === 1 ? 'dia útil' : 'dias úteis'}` : 'Dentro do prazo'}</dd></div>
         <div><dt>Transportadora</dt><dd>{caso.transportadora}, {caso.uf}</dd></div>
+        <div><dt>Situação registrada</dt><dd>{caso.situacao}</dd></div>
       </dl>
+      {caso.foco && <p>Faz parte de um problema que se repete: {NOME_DO_FOCO[caso.foco]}. O plano está em Causas.</p>}
       <Risco caso={caso} posicao={posicao} />
 
       {mostrada?.gravada && (

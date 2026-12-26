@@ -32,7 +32,7 @@ export function Etiqueta({ caso, execucao }: { caso: CasoPublico; execucao?: Exe
 
 export function Hoje({ painel }: { painel: Painel }) {
   const router = useRouter()
-  const { casos, numeros, dia } = painel
+  const { casos, numeros, dia, foraDoDia } = painel
   const [selecionado, setSelecionado] = useState((casos.find(c => !painel.execucoes[c.orderId]) ?? casos[0])?.orderId)
   const [filtro, setFiltro] = useState('')
   const [quantos, setQuantos] = useState(PRIMEIROS)
@@ -133,7 +133,7 @@ export function Hoje({ painel }: { painel: Painel }) {
   }
 
   const filtrados = casos.map((caso, i) => ({ caso, posicao: i + 1 })).filter(({ caso }) =>
-    !filtro || (filtro === 'aguardando' ? execucaoDe(caso.orderId)?.estado === 'aguardando' : caso.tipo === filtro))
+    !filtro || (filtro === 'aguardando' ? execucaoDe(caso.orderId)?.estado === 'aguardando' : filtro === 'andamento' ? caso.emAndamento : caso.tipo === filtro))
   const indice = casos.findIndex(c => c.orderId === selecionado)
   const atual = casos[indice]
   const tiposNaFila = TIPOS.filter(t => casos.some(c => c.tipo === t))
@@ -153,7 +153,7 @@ export function Hoje({ painel }: { painel: Painel }) {
       <dl className="cartao numeros">
         <div><dt>em risco na fila</dt><dd>{mil(numeros.risco)}</dd></div>
         <div><dt>pedidos na fila</dt><dd>{inteiro(numeros.pedidos)}</dd></div>
-        <div><dt>falsos atrasos</dt><dd>{inteiro(numeros.falsos)}</dd></div>
+        <div><dt>falsos atrasos: no prazo, em dias úteis</dt><dd>{inteiro(numeros.falsos)}</dd></div>
         <div><dt>aguardando sua aprovação</dt><dd>{inteiro(numeros.aguardando)}</dd></div>
       </dl>
 
@@ -166,6 +166,7 @@ export function Hoje({ painel }: { painel: Painel }) {
             <select aria-label="Filtrar a fila" value={filtro} onChange={e => { setFiltro(e.target.value); setQuantos(PRIMEIROS) }}>
               <option value="">Todos os casos</option>
               <option value="aguardando">Aguardando você</option>
+              <option value="andamento">Aguardando cliente ou transportadora</option>
               {tiposNaFila.map(t => <option key={t} value={t}>{NOME_DO_TIPO[t]}</option>)}
             </select>
             <span>Em risco</span>
@@ -177,7 +178,7 @@ export function Hoje({ painel }: { painel: Painel }) {
                   <span className="posicao">{posicao}</span>
                   <span className="descricao">
                     <strong>{NOME_DO_TIPO[caso.tipo]} · {caso.orderId}</strong>
-                    <small>{caso.motivo}</small>
+                    <small>{caso.motivo}{caso.emAndamento && ` · ${caso.situacao.toLowerCase()}`}</small>
                   </span>
                   <Etiqueta caso={caso} execucao={execucaoDe(caso.orderId)} />
                   <strong className="valor">{reais(caso.risco)}</strong>
@@ -186,6 +187,7 @@ export function Hoje({ painel }: { painel: Painel }) {
             ))}
           </ol>
           {!filtrados.length && <p className="vazio">Nenhum caso com este filtro.</p>}
+          {foraDoDia.length > 0 && <p className="fora-do-dia">Estes são os {casos.length} de maior risco, o que o time trata em um dia. Nenhum caso destes tipos entrou, porque cada um põe menos dinheiro em risco: {foraDoDia.map(t => `${NOME_DO_TIPO[t.tipo].toLowerCase()} (${inteiro(t.casos)})`).join(', ')}.</p>}
           <div className="rodape-fila">
             <span>{Math.min(quantos, filtrados.length)} de {filtrados.length} casos</span>
             {quantos < filtrados.length && <button className="link" onClick={() => setQuantos(q => q + 20)}>Ver mais</button>}

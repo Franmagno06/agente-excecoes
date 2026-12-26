@@ -7,6 +7,10 @@ export const NOME_DO_TIPO: Record<TipoExcecao, string> = {
   item_faltante: 'Item faltante', falha_personalizacao: 'Personalização', pagamento_pendente: 'Pagamento pendente',
   ruptura_pos_venda: 'Ruptura', endereco_divergente: 'Endereço divergente',
 }
+/** A situação que veio nos dados, antes de o agente agir. */
+export const NOME_DA_SITUACAO: Record<string, string> = {
+  aberta: 'Aberta', em_analise: 'Em análise', aguardando_cliente: 'Aguardando o cliente', aguardando_transportadora: 'Aguardando a transportadora',
+}
 /** Situações que aparecem no lugar da etiqueta do caso. */
 export const ETIQUETA: Partial<Record<Estado, [texto: string, classe: string]>> = {
   investigando: ['Investigando', 'azul'], aguardando: ['Aguardando você', 'ambar'],

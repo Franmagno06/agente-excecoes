@@ -16,7 +16,7 @@ export function casosFicticios(): Caso[] {
     const pedido: Pedido = {
       orderId: `PED-${n}`, customerId: `CLI-${n}`, marca: i % 2 ? 'Marca A' : 'Marca B',
       dataPedido: DATAS[i % DATAS.length], valor: 60 + i * 9.5, sku: `SKU-${i % 5}`, descricao: `Produto de exemplo ${(i % 5) + 1}`,
-      qtdItens: (i % 3) + 1, brinde: i % 4 === 0, tipo, status: 'aberta', transportadora, uf, cidade: 'Cidade de exemplo',
+      qtdItens: (i % 3) + 1, brinde: i % 4 === 0, tipo, status: i % 3 ? 'aberta' : 'aguardando_cliente', transportadora, uf, cidade: 'Cidade de exemplo',
       dataPrometida: '2026-09-18', dataEntrega: falso ? DATAS[i % DATAS.length] : null,
       maquina: tipo === 'falha_personalizacao' ? 'IMP-02' : null, turno: i % 2 ? 'noite' : 'manhã',
       cd: i % 2 ? 'CD2' : 'CD1', lote: 'L2600-A', dataAbertura: '2026-09-22',

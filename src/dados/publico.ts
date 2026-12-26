@@ -2,7 +2,8 @@ import { resumirCausas, somarReposicao, type CausaId } from '@/dominio/causas'
 import { CASOS_POR_DIA, CHANCE_RECOMPRA, RECEITA_ALTO_VALOR, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
 import { comparar, filaPorChegada, filaPorRisco, riscoTotal } from '@/dominio/fila'
 import { chanceCancelar, motivoCancelamento } from '@/dominio/risco'
-import type { Caso } from '@/dominio/tipos'
+import { TIPOS, type Caso } from '@/dominio/tipos'
+import { NOME_DA_SITUACAO } from '@/componentes/textos'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { reais } from '@/politica/valores'
 import { MINUTOS_ATE_LIBERAR, type Estado, type Execucao, type Passo, type Repositorio } from './repositorio'
@@ -38,6 +39,7 @@ export function paraPublico(c: Caso) {
     altoValor, nPedidos: c.cliente.nPedidos,
     ticketMedio: Math.round((c.cliente.receita / c.cliente.nPedidos) * 100) / 100,
     chanceRecompra: altoValor ? CHANCE_RECOMPRA.altoValor : CHANCE_RECOMPRA.comum,
+    situacao: NOME_DA_SITUACAO[c.status] ?? c.status, emAndamento: c.status.startsWith('aguardando'),
     motivo: motivos[0].toUpperCase() + motivos.slice(1),
   }
 }
@@ -62,8 +64,12 @@ export async function montarPainel(repo: Repositorio, sessao: string, instante?:
     execucoes[e.orderId] ??= execucaoPublica(e, agora)
   }
   const abertos = todos.filter(c => emAberto(c, execucoes[c.orderId]))
+  const fila = filaPorRisco(todos)
+  const doDia = fila.slice(0, CASOS_POR_DIA)
   return {
-    casos: filaPorRisco(todos).slice(0, CASOS_POR_DIA).map(paraPublico),
+    casos: doDia.map(paraPublico),
+    // O filtro só vê os casos do dia: a tela avisa quais tipos ficaram de fora.
+    foraDoDia: TIPOS.filter(t => !doDia.some(c => c.tipo === t)).map(tipo => ({ tipo, casos: fila.filter(c => c.tipo === tipo).length })).filter(t => t.casos),
     execucoes,
     dia: comparar(todos, 1, 1),
     numeros: {

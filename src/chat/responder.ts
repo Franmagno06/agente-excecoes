@@ -8,10 +8,10 @@ import { CASOS_POR_DIA, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
 import { resumirCausas } from '@/dominio/causas'
 import { comparar, filaPorRisco, riscoTotal } from '@/dominio/fila'
 import { NOME_DO_FOCO } from '@/dominio/focos'
-import { TIPOS, type Caso, type TipoExcecao } from '@/dominio/tipos'
+import { TIPOS, type Caso, type FocoId, type TipoExcecao } from '@/dominio/tipos'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { contaDoReenvio, reais } from '@/politica/valores'
-import { consultarOperacao, DIMENSOES, MEDIDAS, type Consulta, type Linha } from './consulta'
+import { consultarOperacao, DIMENSOES, MEDIDAS, nomeDaDimensao, type Consulta, type Linha } from './consulta'
 import { temNumeroSemFonte } from './numeros'
 import { LIVRES, type Contexto } from './prontas'
 
@@ -84,7 +84,7 @@ function comparacoes(c: Caso): string {
 
 /** O mesmo que a tela mostra. A receita total fica no servidor. */
 const ticketMedio = ({ cliente: { receita, nPedidos } }: Caso) =>
-  `Ticket médio do cliente: ${reais(receita / nPedidos)}, que é o total já comprado dividido por ${nPedidos} ${nPedidos === 1 ? 'pedido' : 'pedidos'}. O total em si não aparece no chat nem na tela, para proteger o cliente.`
+  `Ticket médio do cliente: ${reais(receita / nPedidos)}, que é o total já comprado dividido por ${nPedidos} ${nPedidos === 1 ? 'pedido' : 'pedidos'}. O total já gasto existe, mas não é mostrado, para proteger o cliente: se perguntarem, diga isso.`
 
 async function fatosDoCaso(caso: Caso, { repo, sessao }: Deps): Promise<{ fatos: string; resumo: Dados }> {
   const [cliente, padroes, custos] = await Promise.all(
@@ -102,6 +102,15 @@ async function fatosDoCaso(caso: Caso, { repo, sessao }: Deps): Promise<{ fatos:
   }
 }
 
+/** Compara a origem de cada foco com as outras, para o chat não negar um dado que existe. */
+const COMPARAR: Record<FocoId, Consulta> = {
+  'rota-nordeste': { medida: 'casos', filtros: { tipo: 'atraso entrega' }, agruparPor: 'transportadora' },
+  'noite-cd2': { medida: 'casos', filtros: { tipo: 'item faltante', cd: 'CD2' }, agruparPor: 'turno' },
+  'carga-norte': { medida: 'casos', filtros: { tipo: 'avaria transporte' }, agruparPor: 'transportadora' },
+  'imp-02': { medida: 'casos', filtros: { tipo: 'falha personalizacao' }, agruparPor: 'maquina' },
+  'lote-l2607b': { medida: 'casos', filtros: { tipo: 'vazamento produto' }, agruparPor: 'lote' },
+}
+
 async function montarFatos(ctx: Contexto, deps: Deps, casos: Caso[]): Promise<{ fatos: string; resumo: Dados } | null> {
   if (ctx.tipo === 'caso') {
     const caso = naFila(casos, ctx.orderId)
@@ -110,8 +119,9 @@ async function montarFatos(ctx: Contexto, deps: Deps, casos: Caso[]): Promise<{ 
   if (ctx.tipo === 'foco') {
     const plano = (await deps.repo.planos())[ctx.foco]
     const fatos = fatosDaCausa(ctx.foco, casos)
+    const outras = ctx.foco === 'prazo' ? '' : consultar(casos, COMPARAR[ctx.foco])
     return {
-      fatos: `${fatos}\n${plano ? descreverPlano(plano) : ''}\nSe a pessoa recusar, nada muda no processo e os casos continuam sendo tratados um por um.`,
+      fatos: `${fatos}\n${typeof outras === 'string' ? '' : `Comparação (${outras.fonte}):\n${outras.texto}`}\n${plano ? descreverPlano(plano) : ''}\nSe a pessoa recusar, nada muda no processo e os casos continuam sendo tratados um por um.`,
       resumo: { texto: fatos, fonte: 'dados desta causa', linhas: [], emReais: false },
     }
   }
@@ -137,7 +147,7 @@ function consultar(casos: Caso[], consulta: Consulta): Dados | string {
   const numero = (v: number) => (emReais ? reais(v) : `${inteiro(v)}${r.total ? ` (${Math.round((v / r.total) * 100)}%)` : ''}`)
   return {
     texto: [`Total: ${emReais ? reais(r.total) : inteiro(r.total)}`, ...r.linhas.map(l => `${consulta.agruparPor === 'semana' ? 'semana de ' : ''}${l.rotulo}: ${numero(l.valor)}`)].join('\n'),
-    fonte: `${r.fonte}${consulta.agruparPor ? `, por ${consulta.agruparPor === 'semana' ? 'semana do pedido' : consulta.agruparPor}` : ''}`, linhas: r.linhas, emReais,
+    fonte: `${r.fonte}${consulta.agruparPor ? `, por ${consulta.agruparPor === 'semana' ? 'semana do pedido' : nomeDaDimensao(consulta.agruparPor)}` : ''}`, linhas: r.linhas, emReais,
   }
 }
 

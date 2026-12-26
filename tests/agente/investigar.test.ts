@@ -58,6 +58,23 @@ describe('decisão', () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: escrito, motivo: escrito })])
     expect(final.proposta).toMatchObject({ mensagem: certo, motivo: certo })
   })
+  test.each(['custa menos, e há estoque disponível.', 'Temos o item em estoque.'])('afirmar estoque segura a ação para uma pessoa: %s', async motivo => {
+    const { final, passos } = await rodar(criarCaso(), [custos(), agir('reenviar', { motivo })])
+    expect(final.estado).toBe('aguardando')
+    expect(passos.find(p => p.tipo === 'aviso')?.detalhe).toMatch(/dados não mostram estoque/)
+  })
+  test('pedir para confirmar o estoque não segura a ação, e ruptura já diz que falta estoque', async () => {
+    expect((await rodar(criarCaso(), [custos(), agir('reenviar', { motivo: 'custa menos. Falta confirmar o estoque.' })])).final.estado).toBe('executada')
+    expect((await rodar(criarCaso({ tipo: 'ruptura_pos_venda' }), [custos(), agir('reembolsar', { motivo: 'Não há estoque.' })])).tipos).not.toContain('aviso')
+  })
+  test('avisa quando o pedido já espera resposta e quando a peça veio da IMP-02', async () => {
+    const caso = criarCaso({ tipo: 'falha_personalizacao', maquina: 'IMP-02', status: 'aguardando_cliente' })
+    const { final, passos } = await rodar(caso, [custos(), agir('reenviar')])
+    const aviso = passos.find(p => p.tipo === 'aviso')!
+    expect(aviso.detalhe).toMatch(/já aguarda o cliente/)
+    expect(aviso.detalhe).toMatch(/outra impressora.*IMP-02/)
+    expect(final.estado).toBe('executada')
+  })
   test('mensagem que não é uma frase volta para o agente reescrever', async () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: 'PED-0001' }), agir('reenviar')])
     expect(final.proposta?.mensagem).toBe('Olá! Vamos cuidar do seu pedido.')
@@ -127,7 +144,7 @@ describe('respostas ruins do modelo', () => {
     const parado = (dataPedido: string) => criarCaso({ tipo: 'rastreio_parado', dataPedido })
     const longo = await rodar(parado('2026-08-07'), [padroes(), agir('cobrar_transportadora'), agir('reenviar')])
     expect(longo.passos[1].titulo).toBe('Custos (exigido pelo sistema)')
-    expect(longo.recebidas[2].msgs.at(-1)!.content).toMatch(/mais de 10 dias úteis.*Reenviar custa menos que a perda esperada/)
+    expect(longo.recebidas[2].msgs.at(-1)!.content).toMatch(/mais de 10 dias úteis.*custa menos que a perda esperada/)
     expect(longo.final).toMatchObject({ estado: 'aguardando', proposta: { acao: 'reenviar' } })
     const curto = await rodar(parado('2026-09-15'), [padroes(), agir('cobrar_transportadora')])
     expect(curto.final).toMatchObject({ estado: 'executada', proposta: { acao: 'cobrar_transportadora' } })

@@ -99,3 +99,13 @@ test('a abertura marca, na ordem de chegada, os casos de maior risco, sem expor 
   expect(r.entrePrimeiros).toBe(100)
   expect(JSON.stringify(r)).not.toMatch(/CLI-|P00/)
 })
+test('o caso diz a situação registrada e quem ele já espera', () => {
+  expect(paraPublico(criarCaso({ status: 'aguardando_cliente' }))).toMatchObject({ situacao: 'Aguardando o cliente', emAndamento: true })
+  expect(paraPublico(criarCaso({ status: 'em_analise' }))).toMatchObject({ situacao: 'Em análise', emAndamento: false })
+})
+test('o painel conta os tipos que não entraram na fila do dia', async () => {
+  const fila = Array.from({ length: 150 }, (_, i) => criarCaso({ orderId: `Q${i}`, customerId: `C${i}`, valor: 1000 }))
+  const falta = criarCaso({ orderId: 'Z', customerId: 'CZ', tipo: 'item_faltante', valor: 1, dataPedido: '2026-09-29' }, 10)
+  expect((await montarPainel(usarRepositorio([...fila, falta]), ANA)).foraDoDia).toEqual([{ tipo: 'item_faltante', casos: 1 }])
+  expect((await montarPainel(usarRepositorio(fila), ANA)).foraDoDia).toEqual([])
+})

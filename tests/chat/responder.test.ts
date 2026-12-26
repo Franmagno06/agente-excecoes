@@ -32,14 +32,14 @@ test('consulta, responde e mostra a fonte, em no máximo 2 chamadas', async () =
   const { modelo, vistas } = falar(consultar, 'Empate: 1 caso em cada uma, de 2 no total.')
   const r = await perguntar(modelo)
   expect(r).toMatchObject({ texto: 'Empate: 1 caso em cada uma, de 2 no total.', semIA: false, linhas: [{ valor: 1 }, { valor: 1 }] })
-  expect(r!.fonte).toContain('2 casos com tipo: avaria transporte')
+  expect(r!.fonte).toContain('2 casos com tipo: avaria')
   expect(vistas).toHaveLength(2)
   expect(vistas[1].ferramentas).toEqual([])
 })
 test('se a pergunta cita um tipo de problema e o modelo esquece o filtro, o código completa', async () => {
   repo = usarRepositorio([...casos, criarCaso({ orderId: 'PED-3', tipo: 'item_faltante', transportadora: 'Veloz Log' })])
   const semTipo = { nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'todos', agrupar_por: 'transportadora' } }
-  expect((await perguntar(falar(semTipo, 'Certo.').modelo, 'Qual transportadora tem mais avarias?'))!.fonte).toContain('2 casos com tipo: avaria transporte')
+  expect((await perguntar(falar(semTipo, 'Certo.').modelo, 'Qual transportadora tem mais avarias?'))!.fonte).toContain('2 casos com tipo: avaria')
   expect((await perguntar(falar(semTipo, 'Certo.').modelo, 'Avarias e itens faltantes, por transportadora?'))!.fonte).toContain('3 casos da fila')
 })
 test('o chat só recebe ferramentas de consulta', async () => {
@@ -193,4 +193,17 @@ test('sem IA, uma pergunta livre recebe a recusa clara, e não um total como se 
   expect(r!.texto).toMatch(/não consigo responder a esta pergunta/)
   expect(r!.texto).toMatch(/perguntas prontas/)
   expect(r!.semIA).toBe(true)
+})
+test('na causa, os fatos já comparam a origem com as outras', async () => {
+  const falha = (orderId: string, maquina: string) => criarCaso({ orderId, tipo: 'falha_personalizacao', maquina })
+  repo = usarRepositorio([falha('A', 'IMP-02'), falha('B', 'IMP-02'), falha('C', 'IMP-04')])
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'E as outras impressoras?', { tipo: 'foco', foco: 'imp-02' })
+  expect(vistas[0].msgs[0].content).toMatch(/IMP-02: 2 \(67%\)\nIMP-04: 1 \(33%\)/)
+})
+test('no caso, o total gasto é um dado protegido, e não um dado que falta', async () => {
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'Quanto ele já gastou?', { tipo: 'caso', orderId: 'PED-1' })
+  expect(vistas[0].msgs[0].content).toMatch(/total já gasto existe.*não é mostrado, para proteger o cliente/)
+  expect(vistas[0].msgs[0].content).not.toContain('2345')
 })

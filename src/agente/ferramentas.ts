@@ -64,8 +64,8 @@ function custos(caso: Caso): Consulta {
       opcao('Reenviar', 'reenviar', reenvio),
       opcao('Reembolsar', 'reembolsar', caso.valor),
       `Não resolver: perda esperada de ${reais(perda)} no total (${reais(cancelamento)} por cancelamento e ${reais(recompra)} por recompra), e o cliente fica sem solução.`,
-      podeReporParado(caso) && `O pedido está com mais de ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis de atraso. Só cobrar a transportadora é a regra para até ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis. Agora, `
-        + (reenvio < perda ? 'proponha o reenvio a uma pessoa. Reenviar custa menos que a perda esperada.' : 'cobrar ainda pode valer: reenviar não custa menos que a perda esperada.'),
+      podeReporParado(caso) && `O pedido está com mais de ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis de atraso. Só cobrar a transportadora é a regra para até ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis. `
+        + (reenvio < perda ? 'Acima disso, o caminho é propor o reenvio a uma pessoa: ele custa menos que a perda esperada.' : 'Acima disso, cobrar ainda pode valer: reenviar não custa menos que a perda esperada.'),
     ].filter(Boolean).join('\n'),
     valores: [reenvio, caso.valor, perda, cancelamento, recompra],
   }

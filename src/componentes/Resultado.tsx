@@ -55,6 +55,7 @@ export function Resultado({ painel: { risco, reposicao, periodos, registro, mens
 
       <section className="cartao caso" aria-labelledby="titulo-registro">
         <h2 id="titulo-registro">O que foi feito nesta demonstração</h2>
+        {registro.length > 0 && <p className="ajuda">Nos pedidos, o horário é o da investigação, não o da sua decisão.</p>}
         {registro.length ? (
           <ul className="registro">
             {registro.map((l, i) => (

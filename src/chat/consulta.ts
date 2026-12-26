@@ -1,7 +1,8 @@
+import { NOME_DO_TIPO } from '@/componentes/textos'
 import { diaMes, somarReposicao } from '@/dominio/causas'
 import { riscoTotal } from '@/dominio/fila'
 import { semanaDe } from '@/dominio/prazo'
-import type { Caso } from '@/dominio/tipos'
+import { TIPOS, type Caso } from '@/dominio/tipos'
 
 const LIMITE = 10
 const LER = {
@@ -17,6 +18,12 @@ export type Linha = { rotulo: string; valor: number }
 export type Resultado = { linhas: Linha[]; total: number; fonte: string }
 
 const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('_', ' ').trim().toLowerCase()
+
+export const nomeDaDimensao = (d: Dimensao) => (d === 'maquina' ? 'máquina' : d === 'uf' ? 'estado' : d)
+const nomeDoValor = (d: Dimensao, v: string) => {
+  const tipo = d === 'tipo' && TIPOS.find(t => simples(t) === simples(v))
+  return tipo ? NOME_DO_TIPO[tipo].toLowerCase() : v
+}
 
 function agrupar(casos: Caso[], dimensao: Dimensao) {
   const grupos = new Map<string, Caso[]>()
@@ -45,11 +52,11 @@ export function consultarOperacao(casos: Caso[], { medida, filtros, agruparPor }
   const reais = escolhidos.filter(c => !c.falsoAtraso)
   const falsos = escolhidos.length - reais.length
   const medir = { casos: (l: Caso[]) => l.length, risco: riscoTotal, reposicao: somarReposicao }[medida]
-  const linhas = agruparPor ? agrupar(reais, agruparPor).map(([rotulo, grupo]) => ({ rotulo, valor: medir(grupo) })) : []
+  const linhas = agruparPor ? agrupar(reais, agruparPor).map(([rotulo, grupo]) => ({ rotulo: nomeDoValor(agruparPor, rotulo), valor: medir(grupo) })) : []
   if (agruparPor !== 'semana') linhas.sort((a, b) => b.valor - a.valor)
   return {
     linhas: linhas.slice(0, LIMITE), total: medir(reais),
-    fonte: `${reais.length.toLocaleString('pt-BR')} ${reais.length === 1 ? 'caso' : 'casos'}${pares.length ? ` com ${pares.map(([d, v]) => `${d}: ${v}`).join(', ')}` : ' da fila'}`
+    fonte: `${reais.length.toLocaleString('pt-BR')} ${reais.length === 1 ? 'caso' : 'casos'}${pares.length ? ` com ${pares.map(([d, v]) => `${nomeDaDimensao(d)}: ${nomeDoValor(d, v)}`).join(', ')}` : ' da fila'}`
       + (falsos ? `, sem contar ${falsos} ${falsos === 1 ? 'falso atraso' : 'falsos atrasos'}` : ''),
   }
 }
