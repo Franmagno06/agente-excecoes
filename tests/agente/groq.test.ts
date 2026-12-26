@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { criarModelo, SemCota } from '@/agente/groq'
+import { criarModelo, MODELOS_AGENTE, SemCota } from '@/agente/groq'
 
 type Falsa = { status: number; corpo?: unknown; retryAfter?: number } | Error
 const ok = (content = 'oi'): Falsa => ({ status: 200, corpo: { choices: [{ message: { role: 'assistant', content, reasoning: 'x' } }], usage: { total_tokens: 42 } } })
@@ -78,4 +78,14 @@ test('nenhum erro mostra a chave', async () => {
 test('sem chave, avisa qual variável falta', async () => {
   vi.stubEnv('GROQ_API_KEY', '')
   await expect(preparar().modelo(msgs, [])).rejects.toThrow('GROQ_API_KEY')
+})
+
+test('a reserva pede respostas curtas e sem raciocínio, para caber no limite gratuito dela', async () => {
+  const pedidos: Record<string, unknown>[] = []
+  const falso = async (_u: unknown, init?: RequestInit) => {
+    pedidos.push(JSON.parse(String(init?.body)))
+    return pedidos.length === 1 ? new Response('{}', { status: 429 }) : Response.json({ choices: [{ message: { content: 'oi' } }] })
+  }
+  await criarModelo(MODELOS_AGENTE, { fetch: falso as typeof fetch })(msgs, [])
+  expect(pedidos).toMatchObject([{ max_completion_tokens: 1500, reasoning_effort: 'low' }, { max_completion_tokens: 450, reasoning_effort: 'none' }])
 })

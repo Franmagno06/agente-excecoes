@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { montarPainel, paraPublico } from '@/dados/publico'
+import { montarAbertura, montarPainel, paraPublico } from '@/dados/publico'
 import { ANA, BIA, criarCaso, usarRepositorio } from './apoio'
 
 test('o navegador não recebe o ID nem a receita do cliente', () => {
@@ -66,4 +66,12 @@ test('investigação abandonada há mais de 6 minutos volta a ficar disponível'
   await repo.iniciar(ANA, 'A')
   agora += 7 * 60_000
   expect((await montarPainel(repo, ANA, agora)).execucoes.A.estado).toBe('falhou')
+})
+
+test('a abertura marca, na ordem de chegada, os casos de maior risco, sem expor pedidos', async () => {
+  const casos = Array.from({ length: 200 }, (_, i) => criarCaso({ orderId: `P${String(i).padStart(3, '0')}`, customerId: `CLI-${i}`, valor: 100 + i }))
+  const r = await montarAbertura(usarRepositorio(casos))
+  expect(r.marcas).toBe('0'.repeat(50) + '1'.repeat(150))
+  expect(r.entrePrimeiros).toBe(100)
+  expect(JSON.stringify(r)).not.toMatch(/CLI-|P00/)
 })

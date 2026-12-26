@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter, Poppins } from 'next/font/google'
 import { Cabecalho } from '@/componentes/Cabecalho'
 import './globals.css'
@@ -11,12 +11,15 @@ export const metadata: Metadata = {
   description: 'Um agente de IA que prioriza, investiga e trata pedidos com problema.',
 }
 
+export const viewport: Viewport = { themeColor: '#2459a9', colorScheme: 'light' }
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="pt-BR" className={`${inter.variable} ${poppins.variable}`}>
       <body>
+        <a className="pular" href="#conteudo">Pular para o conteúdo</a>
         <Cabecalho />
-        <main>{children}</main>
+        <main id="conteudo">{children}</main>
       </body>
     </html>
   )

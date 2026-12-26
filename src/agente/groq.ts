@@ -33,7 +33,9 @@ export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; e
           method: 'POST',
           headers: { authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
           body: JSON.stringify({
-            model: modelo, messages: msgs, temperature: 0.2, max_completion_tokens: 1500,
+            model: modelo, messages: msgs, temperature: 0.2,
+            // A cota gratuita do qwen é de 1.000 tokens de resposta por minuto: um pedido maior é sempre recusado.
+            ...(modelo.startsWith('qwen/') ? { max_completion_tokens: 450, reasoning_effort: 'none' } : { max_completion_tokens: 1500 }),
             ...(modelo.startsWith('openai/gpt-oss') && { reasoning_effort: 'low' }),
             ...(ferramentas.length && {
               ...(obrigatoria && { tool_choice: 'required' }),

@@ -20,7 +20,7 @@ export function Cabecalho() {
 
   return (
     <header className="cabecalho">
-      <Link href="/" className="marca">Destrava <small>central de exceções</small></Link>
+      <Link href="/" className="marca" translate="no">Destrava <small>central de exceções</small></Link>
       <nav aria-label="Telas">
         {TELAS.map(([href, nome]) => (
           <Link key={href} href={href} className="aba" aria-current={caminho === href ? 'page' : undefined}>{nome}</Link>

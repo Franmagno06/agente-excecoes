@@ -1,6 +1,6 @@
 import { resumirCausas, somarReposicao, type CausaId } from '@/dominio/causas'
-import { CASOS_POR_DIA, CHANCE_RECOMPRA, RECEITA_ALTO_VALOR } from '@/dominio/config'
-import { comparar, filaPorRisco, riscoTotal } from '@/dominio/fila'
+import { CASOS_POR_DIA, CHANCE_RECOMPRA, RECEITA_ALTO_VALOR, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
+import { comparar, filaPorChegada, filaPorRisco, riscoTotal } from '@/dominio/fila'
 import { chanceCancelar, motivoCancelamento } from '@/dominio/risco'
 import type { Caso } from '@/dominio/tipos'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
@@ -107,5 +107,19 @@ export async function montarResultado(repo: Repositorio, sessao: string) {
       orderId: e.orderId, quando: e.criadaEm, texto: e.proposta!.mensagem,
       para: e.proposta!.acao === 'cobrar_transportadora' ? 'Transportadora' : 'Cliente',
     })),
+  }
+}
+
+/** A página inicial: a fila inteira na ordem de chegada, '1' para os casos de maior risco do dia. */
+export async function montarAbertura(repo: Repositorio) {
+  const casos = await repo.todosOsCasos()
+  const doDia = new Set(filaPorRisco(casos).slice(0, CASOS_POR_DIA))
+  const marcas = filaPorChegada(casos).map(c => (doDia.has(c) ? '1' : '0')).join('')
+  const reenvios = casos.filter(c => c.exigeReposicao)
+  const { risco, chegada } = comparar(casos, 1, 1)
+  return {
+    marcas, risco, chegada, porDia: CASOS_POR_DIA,
+    entrePrimeiros: marcas.slice(0, CASOS_POR_DIA).replaceAll('0', '').length,
+    dentroDoTeto: reenvios.filter(c => c.custoReenvio <= TETO_REENVIO_SEM_APROVACAO).length / (reenvios.length || 1),
   }
 }

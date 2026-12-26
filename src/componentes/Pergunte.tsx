@@ -58,7 +58,7 @@ export function Pergunte({ contexto, prontas, exemplo, titulo }: { contexto: Con
       )}
       <form onSubmit={e => { e.preventDefault(); perguntar(texto) }}>
         <label className="so-leitor" htmlFor={campo}>{exemplo}</label>
-        <input id={campo} value={texto} maxLength={300} placeholder={exemplo} autoComplete="off" onChange={e => setTexto(e.target.value)} />
+        <input id={campo} name="pergunta" value={texto} maxLength={300} placeholder={`${exemplo}…`} autoComplete="off" onChange={e => setTexto(e.target.value)} />
         <button className="link" disabled={esperando || !texto.trim()}>Enviar</button>
       </form>
     </section>
