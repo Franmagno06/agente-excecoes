@@ -86,6 +86,12 @@ test('o ID do cliente nunca chega ao modelo', async () => {
     expect(JSON.stringify(vistas)).not.toMatch(/CLI-|customerId|2345\.67/)
   }
 })
+test('as comparações de custo do caso chegam prontas ao modelo', async () => {
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'Por quê?', { tipo: 'caso', orderId: 'PED-1' })
+  expect(vistas[0].msgs[0].content).toMatch(/Do menor para o maior: .*R\$.*; .*R\$.*; .*R\$/)
+  expect(vistas[0].msgs[0].content).toMatch(/O reenvio (está acima|cabe no) .*limite de R\$/)
+})
 test('pedido fora da fila e pedido inexistente recebem o mesmo texto', async () => {
   const fila = Array.from({ length: 151 }, (_, i) => criarCaso({ orderId: `Q${i}`, customerId: `C${i}`, valor: 1000 - i }))
   repo = usarRepositorio(fila)
