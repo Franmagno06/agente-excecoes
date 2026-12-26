@@ -1,0 +1,201 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import type { CasoPublico, Evento, ExecucaoPublica, Painel } from '@/dados/publico'
+import type { Passo } from '@/dados/repositorio'
+import { TIPOS } from '@/dominio/tipos'
+import { reais } from '@/politica/valores'
+import { Caso } from './Caso'
+import { enviar } from './enviar'
+import { TAMANHO_DO_LOTE, tratarLote, type ResultadoDoCaso } from './lote'
+import { ETIQUETA, inteiro, mil, NOME_DO_TIPO } from './textos'
+
+const PRIMEIROS = 7
+
+/** Lê a resposta do servidor linha a linha, conforme os passos chegam. */
+async function* lerEventos(corpo: ReadableStream<Uint8Array<ArrayBuffer>>): AsyncGenerator<Evento> {
+  const leitor = corpo.pipeThrough(new TextDecoderStream()).getReader()
+  let resto = ''
+  for (let parte = await leitor.read(); !parte.done; parte = await leitor.read()) {
+    const linhas = (resto + parte.value).split('\n')
+    resto = linhas.pop()!
+    for (const l of linhas) if (l) yield JSON.parse(l)
+  }
+}
+
+export function Etiqueta({ caso, execucao }: { caso: CasoPublico; execucao?: ExecucaoPublica }) {
+  const [texto, classe] = (execucao && !execucao.gravada && ETIQUETA[execucao.estado])
+    || (caso.foco ? ['Mudar processo', 'azul'] : ['Caso a caso', 'neutra'])
+  return <span className={`etiqueta ${classe}`}>{texto}</span>
+}
+
+export function Hoje({ painel }: { painel: Painel }) {
+  const router = useRouter()
+  const { casos, numeros, dia } = painel
+  const [selecionado, setSelecionado] = useState((casos.find(c => !painel.execucoes[c.orderId]) ?? casos[0])?.orderId)
+  const [filtro, setFiltro] = useState('')
+  const [quantos, setQuantos] = useState(PRIMEIROS)
+  const [aoVivo, setAoVivo] = useState<{ orderId: string; passos: Passo[] } | null>(null)
+  const [recebidas, setRecebidas] = useState<Record<string, ExecucaoPublica>>({})
+  const [aviso, setAviso] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const trava = useRef(false)
+  const painelDoCaso = useRef<HTMLElement>(null)
+
+  // A do servidor vale, a menos que a recém-chegada seja mais nova ou uma gravação.
+  const execucaoDe = (id: string): ExecucaoPublica | undefined => {
+    const [salva, nova] = [painel.execucoes[id], recebidas[id]]
+    return nova && (nova.gravada || !salva || nova.criadaEm > salva.criadaEm) ? nova : salva
+  }
+  const livre = (c: CasoPublico) => ['falhou', undefined].includes(execucaoDe(c.orderId)?.estado)
+
+  // Investigação iniciada em outra aba ou antes de recarregar: acompanha até terminar.
+  const emOutroLugar = !aoVivo && Object.values(painel.execucoes).some(e => e.estado === 'investigando')
+  useEffect(() => {
+    if (!emOutroLugar) return
+    const relogio = setInterval(() => router.refresh(), 4000)
+    return () => clearInterval(relogio)
+  }, [emOutroLugar, router])
+
+  async function investigar(orderId: string): Promise<ResultadoDoCaso> {
+    setSelecionado(orderId)
+    setAoVivo({ orderId, passos: [] })
+    let resultado: ResultadoDoCaso = 'erro'
+    try {
+      const r = await fetch('/api/investigar', { method: 'POST', body: JSON.stringify({ orderId }) })
+      if (!r.ok || !r.body) {
+        setAviso((await r.json()).erro)
+        return r.status === 429 ? 'sem-cota' : 'erro'
+      }
+      const restantes = r.headers.get('x-casos-restantes')
+      for await (const e of lerEventos(r.body)) {
+        if ('passo' in e) setAoVivo(a => a && { ...a, passos: [...a.passos, e.passo] })
+        else if ('erro' in e) setAviso(e.erro)
+        else {
+          const { execucao } = e
+          setRecebidas(antes => ({ ...antes, [orderId]: execucao }))
+          const limite = execucao.gravada || execucao.passos.at(-1)?.titulo.startsWith('Limite')
+          resultado = limite ? 'sem-cota' : execucao.estado === 'falhou' ? 'erro' : 'feito'
+          setAviso(limite ? 'O limite de uso da IA foi atingido.'
+            : restantes ? `Investigação concluída. Casos ao vivo que restam hoje: ${restantes}.` : '')
+        }
+      }
+    } catch {
+      setAviso('A conexão caiu durante a investigação. O agente termina no servidor, e o caso aparece aqui em instantes.')
+    } finally {
+      setAoVivo(null)
+      router.refresh()
+    }
+    return resultado
+  }
+
+  /** Uma operação por vez: evita cliques repetidos. */
+  async function fazer(acao: () => Promise<string | void>) {
+    if (trava.current) return
+    trava.current = true
+    setOcupado(true)
+    setAviso('')
+    try {
+      const texto = await acao()
+      if (texto) setAviso(texto)
+    } finally {
+      trava.current = false
+      setOcupado(false)
+    }
+  }
+
+  const tratarProximos = () => fazer(async () => (await tratarLote(casos.filter(livre).map(c => c.orderId), investigar)).aviso)
+  const limparFalsos = () => fazer(async () => {
+    const erro = await enviar('/api/limpar-falsos')
+    router.refresh()
+    return erro ?? `${numeros.falsos} falsos atrasos encerrados: pelo prazo correto, nenhum deles está atrasado. Nenhum cliente foi avisado.`
+  })
+  const decidir = (id: string, decisao: 'aprovada' | 'recusada', mensagem?: string) => fazer(async () => {
+    const erro = await enviar('/api/decidir', { id, decisao, mensagem })
+    router.refresh()
+    return erro ?? (decisao === 'aprovada' ? 'Aprovado. A mensagem foi para a caixa de saída (simulação).' : 'Recusado. Nada foi feito.')
+  })
+
+  function abrir(orderId: string) {
+    setSelecionado(orderId)
+    if (window.matchMedia('(max-width: 900px)').matches) painelDoCaso.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  const filtrados = casos.map((caso, i) => ({ caso, posicao: i + 1 })).filter(({ caso }) =>
+    !filtro || (filtro === 'aguardando' ? execucaoDe(caso.orderId)?.estado === 'aguardando' : caso.tipo === filtro))
+  const indice = casos.findIndex(c => c.orderId === selecionado)
+  const atual = casos[indice]
+  const tiposNaFila = TIPOS.filter(t => casos.some(c => c.tipo === t))
+
+  return (
+    <>
+      <div className="abertura">
+        <div>
+          <h1>Quais pedidos tratar hoje, e por quê?</h1>
+          <p>Os {casos.length} de maior risco cobrem {mil(dia.risco)}. Por ordem de chegada, seriam {mil(dia.chegada)}.</p>
+        </div>
+        {numeros.falsos > 0
+          ? <button className="botao" onClick={limparFalsos} disabled={ocupado}>Limpar {inteiro(numeros.falsos)} falsos atrasos</button>
+          : numeros.falsosEncerrados > 0 && <span className="etiqueta verde">{inteiro(numeros.falsosEncerrados)} falsos atrasos encerrados</span>}
+      </div>
+
+      <dl className="cartao numeros">
+        <div><dt>em risco na fila</dt><dd>{mil(numeros.risco)}</dd></div>
+        <div><dt>pedidos na fila</dt><dd>{inteiro(numeros.pedidos)}</dd></div>
+        <div><dt>falsos atrasos</dt><dd>{inteiro(numeros.falsos)}</dd></div>
+        <div><dt>aguardando sua aprovação</dt><dd>{inteiro(numeros.aguardando)}</dd></div>
+      </dl>
+
+      <p className="aviso" role="status">{aviso}</p>
+
+      <div className="colunas">
+        <section className="cartao fila" aria-labelledby="titulo-fila">
+          <div className="topo-fila">
+            <h2 id="titulo-fila">Fila de hoje</h2>
+            <select aria-label="Filtrar a fila" value={filtro} onChange={e => { setFiltro(e.target.value); setQuantos(PRIMEIROS) }}>
+              <option value="">Todos os casos</option>
+              <option value="aguardando">Aguardando você</option>
+              {tiposNaFila.map(t => <option key={t} value={t}>{NOME_DO_TIPO[t]}</option>)}
+            </select>
+            <span>Em risco</span>
+          </div>
+          <ol>
+            {filtrados.slice(0, quantos).map(({ caso, posicao }) => (
+              <li key={caso.orderId}>
+                <button className="linha" aria-current={caso.orderId === selecionado} onClick={() => abrir(caso.orderId)}>
+                  <span className="posicao">{posicao}</span>
+                  <span className="descricao">
+                    <strong>{NOME_DO_TIPO[caso.tipo]} · {caso.orderId}</strong>
+                    <small>{caso.motivo}</small>
+                  </span>
+                  <Etiqueta caso={caso} execucao={execucaoDe(caso.orderId)} />
+                  <strong className="valor">{reais(caso.risco)}</strong>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {!filtrados.length && <p className="vazio">Nenhum caso com este filtro.</p>}
+          <div className="rodape-fila">
+            <span>{Math.min(quantos, filtrados.length)} de {filtrados.length} casos</span>
+            {quantos < filtrados.length && <button className="link" onClick={() => setQuantos(q => q + 20)}>Ver mais</button>}
+            <button className="botao" onClick={tratarProximos} disabled={ocupado || !casos.some(livre)}>
+              {ocupado && aoVivo ? 'O agente está trabalhando…' : `Tratar os próximos ${TAMANHO_DO_LOTE}`}
+            </button>
+          </div>
+        </section>
+
+        <section className="cartao caso" ref={painelDoCaso} aria-label="Caso selecionado">
+          {atual ? (
+            <Caso
+              key={`${atual.orderId}-${execucaoDe(atual.orderId)?.id}`}
+              caso={atual} posicao={indice + 1} execucao={execucaoDe(atual.orderId)}
+              passosAoVivo={aoVivo?.orderId === atual.orderId ? aoVivo.passos : null} ocupado={ocupado}
+              aoInvestigar={() => fazer(async () => { await investigar(atual.orderId) })} aoDecidir={decidir}
+            />
+          ) : <p>A fila está vazia.</p>}
+        </section>
+      </div>
+    </>
+  )
+}

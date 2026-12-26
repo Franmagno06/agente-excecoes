@@ -25,9 +25,9 @@ const AGIR: Ferramenta = {
 }
 
 const TITULO_DA_CONSULTA: Record<string, string> = {
-  consultar_cliente: 'Consultou o histórico do cliente',
-  buscar_padroes: 'Procurou problemas que se repetem',
-  comparar_custos: 'Comparou os custos',
+  consultar_cliente: 'Cliente',
+  buscar_padroes: 'Padrões',
+  comparar_custos: 'Custos',
 }
 
 const INSTRUCOES = `Você trata pedidos com problema em uma loja online. Investigue o caso e escolha uma ação.
@@ -53,7 +53,8 @@ A mensagem:
 - Ao cobrar, o leitor é a transportadora: peça a posição do pedido e a data de entrega. Nas outras ações, o leitor é o cliente, em nome da marca.
 - Português do Brasil, cordial e direta, de 2 a 4 frases, com o número do pedido. Reconheça o problema e diga o próximo passo.
 - Fale como o cliente fala: diga "sem estoque", não "ruptura"; diga "parado", não "exceção".
-- Não prometa data, rapidez nem compensação. Não cite risco, custos internos, aprovação, inteligência artificial nem sistemas.`
+- O atraso é em dias úteis: escreva "dias úteis".
+- Não prometa data, rapidez ("o quanto antes") nem compensação. Não cite risco, custos internos, aprovação, inteligência artificial nem sistemas.`
 
 const centavos = (v: number) => Math.round(v * 100) / 100
 
@@ -143,7 +144,7 @@ export async function* investigar(
       continue
     }
     if (REPOR.includes(proposta.acao) && !feitas.has('comparar_custos')) {
-      yield await consultar('comparar_custos', 'O sistema exigiu a comparação de custos', '\nConfirme a ação ou escolha outra, com base nestes custos.')
+      yield await consultar('comparar_custos', 'Custos (exigido pelo sistema)', '\nConfirme a ação ou escolha outra, com base nestes custos.')
       continue
     }
     yield await anotar('proposta', `Propôs: ${NOME_DA_ACAO[proposta.acao]}`, proposta.motivo)

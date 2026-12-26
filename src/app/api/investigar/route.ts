@@ -1,0 +1,52 @@
+import { z } from 'zod'
+import { criarModelo, MODELOS_AGENTE } from '@/agente/groq'
+import { investigar } from '@/agente/investigar'
+import { execucaoPublica, type Evento } from '@/dados/publico'
+import { LIMITE_DIARIO } from '@/dados/repositorio'
+import { CASOS_POR_DIA } from '@/dominio/config'
+import { filaPorRisco } from '@/dominio/fila'
+import { recusar, rota } from '../comum'
+
+export const maxDuration = 300
+
+const linha = (e: Evento) => JSON.stringify(e) + '\n'
+const NDJSON = { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' }
+
+export const POST = rota(z.object({ orderId: z.string().max(40) }), async (repo, sessao, { orderId }) => {
+  const caso = filaPorRisco(await repo.todosOsCasos()).slice(0, CASOS_POR_DIA).find(c => c.orderId === orderId)
+  if (!caso) return recusar(404, 'Este pedido não está na fila de hoje.')
+  const execucao = await repo.iniciar(sessao, orderId)
+  if (!execucao) return recusar(409, 'Este caso já foi tratado ou está em andamento.')
+
+  const { ok, restante } = await repo.consumir(sessao, 'caso')
+  if (!ok) {
+    await repo.concluir(execucao.id, 'falhou', null, 0, null)
+    const gravacao = await repo.gravacao(orderId)
+    return gravacao
+      ? new Response(linha({ execucao: execucaoPublica(gravacao) }), { headers: NDJSON })
+      : recusar(429, `Você já investigou ${LIMITE_DIARIO.caso} casos ao vivo hoje. O limite volta amanhã.`)
+  }
+
+  const texto = new TextEncoder()
+  const corpo = new ReadableStream<Uint8Array>({
+    async start(saida) {
+      let aberta = true
+      // Se o visitante fechar a página, a investigação termina assim mesmo.
+      const enviar = (e: Evento) => {
+        try { if (aberta) saida.enqueue(texto.encode(linha(e))) } catch { aberta = false }
+      }
+      try {
+        for await (const passo of investigar(caso, execucao.id, { modelo: criarModelo(MODELOS_AGENTE), repo })) enviar({ passo })
+        const final = (await repo.registro(sessao)).find(e => e.id === execucao.id)
+        const gravacao = final?.estado === 'falhou' ? await repo.gravacao(orderId) : null
+        const mostrar = gravacao ?? final
+        enviar(mostrar ? { execucao: execucaoPublica(mostrar) } : { erro: 'A demonstração foi reiniciada durante a investigação.' })
+      } catch (erro) {
+        console.error(erro)
+        enviar({ erro: 'A investigação foi interrompida por uma falha. Tente de novo em alguns minutos.' })
+      }
+      try { saida.close() } catch { /* o visitante já saiu */ }
+    },
+  })
+  return new Response(corpo, { headers: { ...NDJSON, 'x-casos-restantes': String(restante) } })
+})
