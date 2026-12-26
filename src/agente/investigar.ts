@@ -35,7 +35,7 @@ const INSTRUCOES = `Você trata pedidos com problema em uma loja online. Investi
 Como trabalhar:
 - Use uma ferramenta por vez. Investigue antes de agir e termine com executar_tratativa:
   - comparar_custos: sempre que reenviar ou reembolsar for possível.
-  - buscar_padroes: quando a causa pode estar na rota, na máquina, no turno ou no lote.
+  - buscar_padroes: quando a causa pode estar na rota, na máquina, no turno, no lote ou na marca.
   - consultar_cliente: quando o histórico ou outros pedidos com problema podem mudar a decisão ou o tom.
 - No motivo, cite só fatos dos dados e das consultas, com o que pesou na escolha.
 - Atraso, risco e custos já vêm calculados. Não refaça contas nem invente números, datas ou fatos.

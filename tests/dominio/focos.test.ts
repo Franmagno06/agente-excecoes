@@ -9,6 +9,7 @@ const casos: [FocoId, Partial<Pedido>, Partial<Pedido>][] = [
   ['carga-norte', { transportadora: 'Carga Norte', tipo: 'avaria_transporte' }, { tipo: 'extravio' }],
   ['imp-02', { maquina: 'IMP-02', tipo: 'falha_personalizacao' }, { maquina: 'IMP-03' }],
   ['lote-l2607b', { sku: 'APC-1067', lote: 'L2607-B', tipo: 'vazamento_produto' }, { sku: 'APC-9999' }],
+  ['ruptura-kokeshi', { marca: 'Kokeshi', tipo: 'ruptura_pos_venda' }, { marca: 'Marca A' }],
 ]
 test.each(casos)('%s inclui o caso certo e exclui o quase igual', (id, dentro, fora) => {
   expect(focoDo(pedido(dentro))).toBe(id)

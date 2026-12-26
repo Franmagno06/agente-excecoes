@@ -4,7 +4,7 @@ export const TIPOS = [
   'ruptura_pos_venda', 'endereco_divergente',
 ] as const
 export type TipoExcecao = (typeof TIPOS)[number]
-export type FocoId = 'rota-nordeste' | 'noite-cd2' | 'carga-norte' | 'imp-02' | 'lote-l2607b'
+export type FocoId = 'rota-nordeste' | 'noite-cd2' | 'carga-norte' | 'imp-02' | 'lote-l2607b' | 'ruptura-kokeshi'
 
 export type Pedido = {
   orderId: string; customerId: string; marca: string; dataPedido: string

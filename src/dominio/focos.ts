@@ -6,6 +6,7 @@ export const NOME_DO_FOCO: Record<FocoId, string> = {
   'carga-norte': 'avarias da Carga Norte',
   'imp-02': 'falhas de personalização na impressora IMP-02',
   'lote-l2607b': 'vazamentos do lote L2607-B do SKU APC-1067',
+  'ruptura-kokeshi': 'falta de estoque em produtos da Kokeshi',
 }
 
 const NORDESTE_COM_ATRASO = new Set(['PB', 'PE', 'BA', 'CE', 'RN'])
@@ -17,6 +18,7 @@ const REGRAS: [FocoId, (p: Pedido) => boolean][] = [
   ['carga-norte', p => p.transportadora === 'Carga Norte' && p.tipo === 'avaria_transporte'],
   ['imp-02', p => p.maquina === 'IMP-02' && p.tipo === 'falha_personalizacao'],
   ['lote-l2607b', p => p.sku === 'APC-1067' && p.lote === 'L2607-B' && p.tipo === 'vazamento_produto'],
+  ['ruptura-kokeshi', p => p.marca === 'Kokeshi' && p.tipo === 'ruptura_pos_venda'],
 ]
 
 /** Concentração de casos com a mesma origem provável. Cada tipo de exceção cabe em no máximo um foco. */

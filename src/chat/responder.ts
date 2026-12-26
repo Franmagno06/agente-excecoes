@@ -109,6 +109,7 @@ const COMPARAR: Record<FocoId, Consulta> = {
   'carga-norte': { medida: 'casos', filtros: { tipo: 'avaria transporte' }, agruparPor: 'transportadora' },
   'imp-02': { medida: 'casos', filtros: { tipo: 'falha personalizacao' }, agruparPor: 'maquina' },
   'lote-l2607b': { medida: 'casos', filtros: { tipo: 'vazamento produto' }, agruparPor: 'lote' },
+  'ruptura-kokeshi': { medida: 'casos', filtros: { tipo: 'ruptura pos venda' }, agruparPor: 'marca' },
 }
 
 async function montarFatos(ctx: Contexto, deps: Deps, casos: Caso[]): Promise<{ fatos: string; resumo: Dados } | null> {

@@ -40,8 +40,8 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
       <div className="abertura">
         <div>
           <h1>O que está causando as exceções?</h1>
-          <p>Cinco focos concentram {inteiro(nosFocos)} dos {inteiro(total)} casos. {maisCaro && <>O que mais pode custar é <strong>{maisCaro.nome}</strong>: {inteiro(maisCaro.casos)} casos e {mil(maisCaro.risco)} em risco.</>}</p>
-          <p>Foco é onde o mesmo problema se repete: uma rota, um turno, uma máquina ou um lote. Em risco é o que a loja pode perder se os clientes cancelarem ou não comprarem de novo.</p>
+          <p>{focos.length} focos concentram {inteiro(nosFocos)} dos {inteiro(total)} casos. {maisCaro && <>O que mais pode custar é <strong>{maisCaro.nome}</strong>: {inteiro(maisCaro.casos)} casos e {mil(maisCaro.risco)} em risco.</>}</p>
+          <p>Foco é onde o mesmo problema se repete: uma rota, um turno, uma máquina, um lote ou uma marca. Em risco é o que a loja pode perder se os clientes cancelarem ou não comprarem de novo.</p>
         </div>
       </div>
 
@@ -49,7 +49,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
         <h2 id="titulo-divisao">O que se resolve caso a caso, e o que exige mudar o processo?</h2>
         <div className="faixa" aria-hidden="true"><span style={{ flexGrow: processo.casos }} /><span style={{ flexGrow: casoACaso.casos }} /></div>
         <dl>
-          <div><dt><i className="cor-azul" />Mudar o processo</dt><dd><strong>{inteiro(processo.casos)} casos, {mil(processo.risco)} em risco</strong></dd><dd>{inteiro(nosFocos)} dos cinco focos e {prazo.foraDosFocos} falsos atrasos fora deles</dd></div>
+          <div><dt><i className="cor-azul" />Mudar o processo</dt><dd><strong>{inteiro(processo.casos)} casos, {mil(processo.risco)} em risco</strong></dd><dd>{inteiro(nosFocos)} nos {focos.length} focos e {prazo.foraDosFocos} falsos atrasos fora deles</dd></div>
           <div><dt><i className="cor-cinza" />Caso a caso</dt><dd><strong>{inteiro(casoACaso.casos)} casos, {mil(casoACaso.risco)} em risco</strong></dd><dd>Sem origem em comum: cada pedido se resolve sozinho, na tela Hoje</dd></div>
         </dl>
       </section>

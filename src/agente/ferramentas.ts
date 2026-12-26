@@ -13,7 +13,7 @@ export type Consulta = { texto: string; valores: number[] }
 const semParametros = { type: 'object', properties: {}, additionalProperties: false }
 export const CONSULTAS: Ferramenta[] = [
   { nome: 'consultar_cliente', descricao: 'Histórico e valor do cliente deste pedido, e se ele tem outras exceções abertas.', parametros: semParametros },
-  { nome: 'buscar_padroes', descricao: 'Diz se este caso faz parte de um problema que se repete (rota, máquina, turno ou lote).', parametros: semParametros },
+  { nome: 'buscar_padroes', descricao: 'Diz se este caso faz parte de um problema que se repete (rota, máquina, turno, lote ou marca).', parametros: semParametros },
   { nome: 'comparar_custos', descricao: 'Custo de reenviar, reembolsar ou esperar neste caso, e o que exige aprovação.', parametros: semParametros },
 ]
 

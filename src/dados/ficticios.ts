@@ -14,7 +14,7 @@ export function casosFicticios(): Caso[] {
     // Um terço dos atrasos foi entregue logo: são os falsos atrasos.
     const falso = tipo === 'atraso_entrega' && i >= 22
     const pedido: Pedido = {
-      orderId: `PED-${n}`, customerId: `CLI-${n}`, marca: i % 2 ? 'Marca A' : 'Marca B',
+      orderId: `PED-${n}`, customerId: `CLI-${n}`, marca: tipo === 'ruptura_pos_venda' ? 'Kokeshi' : i % 2 ? 'Marca A' : 'Marca B',
       dataPedido: DATAS[i % DATAS.length], valor: 60 + i * 9.5, sku: `SKU-${i % 5}`, descricao: `Produto de exemplo ${(i % 5) + 1}`,
       qtdItens: (i % 3) + 1, brinde: i % 4 === 0, tipo, status: i % 3 ? 'aberta' : 'aguardando_cliente', transportadora, uf, cidade: 'Cidade de exemplo',
       dataPrometida: '2026-09-18', dataEntrega: falso ? DATAS[i % DATAS.length] : null,

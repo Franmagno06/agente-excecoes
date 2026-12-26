@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Modelo } from '@/agente/groq'
-import { comoMedir } from '@/agente/fatos'
+import { comoMedir, fatosDaCausa } from '@/agente/fatos'
 import { redigirPlano } from '@/agente/plano'
 import { criarCaso } from '../app/apoio'
 
@@ -48,4 +48,10 @@ test('quando os casos sobem, a meta é voltar ao nível de antes', () => {
     criarCaso({ orderId: `S${i}-${j}`, tipo: 'falha_personalizacao', maquina: 'IMP-02', dataPedido })))
   expect(comoMedir('imp-02', subindo)).toBe('Casos por semana: voltar a 2, a média antes da alta. Nas últimas três semanas foram 8.')
   expect(comoMedir('prazo', subindo)).toContain('zero')
+})
+test('na ruptura, os fatos trazem os produtos e o custo de reembolsar', () => {
+  const falta = (orderId: string, descricao: string) => criarCaso({ orderId, descricao, marca: 'Kokeshi', tipo: 'ruptura_pos_venda', valor: 50 })
+  const fatos = fatosDaCausa('ruptura-kokeshi', [falta('A', 'Óleo'), falta('B', 'Óleo'), falta('C', 'Sérum')])
+  expect(fatos).toMatch(/Óleo: 2, Sérum: 1/)
+  expect(fatos).toMatch(/Reembolsar todos custaria R\$\s150,00/)
 })

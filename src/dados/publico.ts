@@ -82,7 +82,7 @@ export async function montarPainel(repo: Repositorio, sessao: string, instante?:
   }
 }
 
-/** Tudo o que a tela Causas mostra: cinco focos e o erro no prazo, com o plano de cada um. */
+/** Tudo o que a tela Causas mostra: os focos e o erro no prazo, com o plano de cada um. */
 export async function montarCausas(repo: Repositorio, sessao: string) {
   const [casos, planos, decisoes] = await Promise.all([repo.todosOsCasos(), repo.planos(), repo.decisoesPlanos(sessao)])
   const { focos, prazo, ...totais } = resumirCausas(casos)

@@ -25,6 +25,7 @@ export function fatosDaCausa(id: CausaId, casos: Caso[]): string {
     `Casos por semana do pedido (a data é a segunda-feira): ${semanas(f.semanas)}.`,
     CONHECIDO[id],
     id === 'noite-cd2' && brindes(casos),
+    id === 'ruptura-kokeshi' && semEstoque(casos),
     subiu(f.semanas) ?? `Média: ${media(f.semanas)} casos por semana, sem mudança clara no período.`,
     `Limite: a base só tem pedidos com problema. Mostra onde os casos se concentram, não prova a causa nem dá a taxa de falha.`,
   ].filter(Boolean).join('\n')
@@ -44,12 +45,20 @@ function brindes(casos: Caso[]): string {
   return `${parte(casos.filter(c => c.foco === 'noite-cd2'))} destes pedidos tinham brinde, contra ${parte(casos.filter(c => c.tipo !== 'item_faltante'))} nos outros problemas da fila. O brinde pode ser o item que falta, mas isso ainda precisa ser confirmado.`
 }
 
+function semEstoque(casos: Caso[]): string {
+  const doFoco = casos.filter(c => c.foco === 'ruptura-kokeshi')
+  const produtos = Map.groupBy(doFoco, c => c.descricao)
+  const maiores = [...produtos].sort((a, b) => b[1].length - a[1].length).slice(0, 3).map(([nome, l]) => `${nome}: ${l.length}`)
+  return `Produtos com mais casos: ${maiores.join(', ')}. Reembolsar todos custaria ${reais(doFoco.reduce((s, c) => s + c.valor, 0))}.`
+}
+
 const CONHECIDO: Record<Exclude<CausaId, 'prazo'>, string> = {
   'rota-nordeste': 'São 5 estados: PB, PE, BA, CE e RN. Tipos: atraso na entrega e rastreio parado. Opções da operação: cobrar da Rota Express o prazo contratado, com plano de recuperação, e passar parte do volume destes estados para outra transportadora que os atenda.',
   'noite-cd2': 'Turno da noite, no centro de distribuição CD2. Pedidos com brinde são separados junto com os itens comprados. Opções da operação: acompanhar a separação no turno, conferir item e brinde antes de fechar a caixa, comparar com o turno da manhã.',
   'carga-norte': 'Avarias em pedidos levados pela transportadora Carga Norte. Opções da operação: inspecionar a carga na coleta e na entrega, cobrar o manuseio da transportadora, reforçar a embalagem nesta rota, passar produtos frágeis para outra.',
   'imp-02': 'A IMP-02 fica no CD1, com a IMP-01 e a IMP-03. O CD2 tem a IMP-04, a IMP-05 e a IMP-06. Opções da operação: parar a máquina para inspeção e dividir a produção entre as outras cinco até o conserto.',
   'lote-l2607b': 'Produto SKU APC-1067 (condicionador), lote L2607-B. Opções da operação: bloquear o estoque deste lote, reenviar só de outro lote, testar a vedação e acionar o fabricante.',
+  'ruptura-kokeshi': 'Ruptura é a compra paga de um produto sem estoque. Os dados não mostram o estoque. Opções da operação: conferir se o estoque do site bate com o estoque físico dos produtos com mais casos, pausar a venda deles até a conferência e, se a diferença se confirmar, corrigir a atualização do estoque.',
 }
 
 export const descreverPlano = (p: PlanoSalvo) =>

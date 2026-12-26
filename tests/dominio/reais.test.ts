@@ -26,17 +26,17 @@ describe.skipIf(!dir || !existsSync(dir))('totais com os dados reais', () => {
   })
   test('focos', () => {
     const n = (id: string | null) => casos.filter(c => c.foco === id).length
-    expect(['rota-nordeste', 'noite-cd2', 'carga-norte', 'imp-02', 'lote-l2607b'].map(n)).toEqual([390, 210, 98, 77, 74])
-    expect(casos.filter(c => !c.foco && !c.falsoAtraso)).toHaveLength(1082)
+    expect(['rota-nordeste', 'noite-cd2', 'carga-norte', 'imp-02', 'lote-l2607b', 'ruptura-kokeshi'].map(n)).toEqual([390, 210, 98, 77, 74, 59])
+    expect(casos.filter(c => !c.foco && !c.falsoAtraso)).toHaveLength(1023)
     expect(casos.filter(c => !c.foco && c.falsoAtraso)).toHaveLength(69)
   })
   test('causas', () => {
     const { processo, casoACaso, focos, prazo } = resumirCausas(casos)
-    expect([processo.casos, casoACaso.casos, prazo.casos, prazo.emTransito]).toEqual([918, 1082, 147, 72])
-    perto(processo.risco, 21611)
-    perto(casoACaso.risco, 32990)
+    expect([processo.casos, casoACaso.casos, prazo.casos, prazo.emTransito]).toEqual([977, 1023, 147, 72])
+    perto(processo.risco, 23455)
+    perto(casoACaso.risco, 31147)
     expect(focos.map(f => [f.id, f.casos, f.universo])).toEqual([
-      ['rota-nordeste', 390, 666], ['noite-cd2', 210, 278], ['carga-norte', 98, 186], ['imp-02', 77, 130], ['lote-l2607b', 74, 111]])
+      ['rota-nordeste', 390, 666], ['noite-cd2', 210, 278], ['carga-norte', 98, 186], ['imp-02', 77, 130], ['lote-l2607b', 74, 111], ['ruptura-kokeshi', 59, 121]])
   })
   test.each([[1, 15901, 6610], [3, 32827, 18715], [5, 42739, 28975], [10, 52599, 49798]])(
     'cobertura em %i dia(s)', (dias, risco, chegada) => {
