@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { casosFicticios } from '@/dados/ficticios'
 import { criarMemoria } from '@/dados/memoria'
 import { criarCliente, criarRepositorioSupabase } from '@/dados/supabase'
@@ -11,14 +11,25 @@ contrato('em memória', () => {
   return { repo, envelhecer: async (_id, minutos) => { agora += minutos * 60_000 } }
 })
 
-test('se a leitura dos pedidos cai no meio, o site tenta de novo sozinho', async () => {
-  const cortada = () => new Response(new ReadableStream({ start: c => c.error(new Error('conexão caiu')) }), { status: 200 })
-  const abrir = (falhas: number) => {
-    const db = criarCliente('https://banco.test', 'chave', async () => (falhas-- > 0 ? cortada() : Response.json([{ dados: { orderId: 'PED-1' } }])))
-    return criarRepositorioSupabase(db).todosOsCasos()
+describe('leitura do banco que falha', () => {
+  const boa = () => Response.json([{ dados: { orderId: 'PED-1' } }])
+  const abrir = (primeira: (signal?: AbortSignal | null) => Response | Promise<Response>) => {
+    let pedidos = 0
+    return criarRepositorioSupabase(criarCliente('https://banco.test', 'chave', async (_, o) => (pedidos++ ? boa() : primeira(o?.signal))))
   }
-  expect(await abrir(1)).toEqual([{ orderId: 'PED-1' }])
-  await expect(abrir(2)).rejects.toThrow('Falha no banco')
+  test.concurrent('resposta que cai no meio é pedida de novo', async () => {
+    const cortada = () => new Response(new ReadableStream({ start: c => c.error(new Error('conexão caiu')) }))
+    expect(await abrir(cortada).todosOsCasos()).toEqual([{ orderId: 'PED-1' }])
+  })
+  test.concurrent('leitura travada é abandonada e pedida de novo', async () => {
+    const travada = (signal?: AbortSignal | null) => new Promise<Response>((_, falhar) => signal?.addEventListener('abort', () => falhar(signal.reason)))
+    expect(await abrir(travada).todosOsCasos()).toEqual([{ orderId: 'PED-1' }])
+  }, 8000)
+  test.concurrent('a leitura travada de um visitante não prende o seguinte', async () => {
+    const repo = abrir(() => new Promise(() => {}))
+    void repo.todosOsCasos()
+    expect(await repo.todosOsCasos()).toEqual([{ orderId: 'PED-1' }])
+  }, 1000)
 })
 test('a cota volta no dia seguinte, no horário de São Paulo', async () => {
   let agora = Date.parse('2026-12-29T02:50:00Z') // ainda dia 28 em São Paulo

@@ -105,7 +105,7 @@ export function Hoje({ painel }: { painel: Painel }) {
     }
   }
 
-  const tratarProximos = () => fazer(async () => (await tratarLote(casos.filter(livre).map(c => c.orderId), investigar)).aviso)
+  const tratarProximos = () => fazer(async () => (await tratarLote(filtrados.map(f => f.caso).filter(livre).map(c => c.orderId), investigar)).aviso)
   const limparFalsos = () => fazer(async () => {
     const erro = await enviar('/api/limpar-falsos')
     router.refresh()
@@ -179,7 +179,7 @@ export function Hoje({ painel }: { painel: Painel }) {
           <div className="rodape-fila">
             <span>{Math.min(quantos, filtrados.length)} de {filtrados.length} casos</span>
             {quantos < filtrados.length && <button className="link" onClick={() => setQuantos(q => q + 20)}>Ver mais</button>}
-            <button className="botao" onClick={tratarProximos} disabled={ocupado || !casos.some(livre)}>
+            <button className="botao" onClick={tratarProximos} disabled={ocupado || !filtrados.some(f => livre(f.caso))}>
               {ocupado && aoVivo ? 'O agente está trabalhando…' : `Tratar os próximos ${TAMANHO_DO_LOTE}`}
             </button>
           </div>

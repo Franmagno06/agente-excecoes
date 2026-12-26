@@ -24,12 +24,21 @@ function conferir<T>({ data, error }: Resultado<T>): T {
   return data
 }
 
+const LIMITE_DA_LEITURA = 3000
+
+/** Depois de o site ficar parado, uma leitura às vezes trava. Falhar logo deixa a biblioteca pedir de novo. */
+const comLimite = (buscar: typeof fetch): typeof fetch => async (url, opcoes) => {
+  if (opcoes?.method !== 'GET') return buscar(url, opcoes)
+  const r = await buscar(url, { ...opcoes, signal: AbortSignal.timeout(LIMITE_DA_LEITURA) })
+  return new Response((await r.text()) || null, r)
+}
+
 /** Usa a chave secreta: só pode ser criado no servidor. */
-export const criarCliente = (url: string, chave: string, buscar?: typeof fetch) =>
-  createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: buscar } })
+export const criarCliente = (url: string, chave: string, buscar: typeof fetch = (...a) => fetch(...a)) =>
+  createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: comLimite(buscar) } })
 
 export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
-  let casos: Promise<Caso[]> | null = null
+  let casos: Caso[] | null = null
 
   async function lerCasos(): Promise<Caso[]> {
     const todos: Caso[] = []
@@ -39,8 +48,8 @@ export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
       if (linhas.length < PAGINA) return todos
     }
   }
-  // Os casos não mudam: lê uma vez por processo. A biblioteca não repete uma resposta que cai no meio, então repetimos aqui.
-  const todosOsCasos = () => (casos ??= lerCasos().catch(lerCasos).catch(e => { casos = null; throw e }))
+  // Os casos não mudam: guarda depois de lidos. Guardar a leitura em andamento prenderia todos os visitantes se ela travasse.
+  const todosOsCasos = async () => (casos ??= await lerCasos())
 
   return {
     todosOsCasos,

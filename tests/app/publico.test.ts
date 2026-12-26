@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { montarAbertura, montarPainel, paraPublico } from '@/dados/publico'
+import { montarAbertura, montarPainel, montarResultado, paraPublico } from '@/dados/publico'
 import { ANA, BIA, criarCaso, usarRepositorio } from './apoio'
 
 test('o navegador não recebe o ID nem a receita do cliente', () => {
@@ -51,6 +51,23 @@ test('os números contam a fila, os falsos e o que espera decisão', async () =>
   expect(resolvido.numeros).toMatchObject({ pedidos: 1, aguardando: 0 })
   expect(resolvido.numeros.risco).toBeCloseTo(b.risco)
   expect((await montarPainel(repo, BIA)).numeros.pedidos).toBe(3)
+})
+test('pedido cobrado da transportadora continua nos totais até ser entregue', async () => {
+  const [a, b] = [{ orderId: 'A' }, { orderId: 'B', dataEntrega: '2026-09-25' }].map(p => criarCaso({ tipo: 'atraso_entrega', dataPedido: '2026-09-04', ...p }))
+  const repo = usarRepositorio([a, b])
+  for (const c of [a, b]) {
+    const e = (await repo.iniciar(ANA, c.orderId))!
+    await repo.concluir(e.id, 'executada', { acao: 'cobrar_transportadora', motivo: 'm', mensagem: 'x' }, 0, 'm')
+  }
+  const { numeros } = await montarPainel(repo, ANA)
+  expect(numeros.pedidos).toBe(1)
+  expect(numeros.risco).toBeCloseTo(a.risco)
+})
+test('investigação que nem começou não aparece no histórico', async () => {
+  const repo = usarRepositorio([criarCaso({ orderId: 'A' })])
+  const e = (await repo.iniciar(ANA, 'A'))!
+  await repo.concluir(e.id, 'falhou', null, 0, null)
+  expect((await montarResultado(repo, ANA)).registro).toEqual([])
 })
 test('o caso tratado continua visível, com a execução dele e sem a sessão', async () => {
   const repo = usarRepositorio([criarCaso({ orderId: 'A' })])

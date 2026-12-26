@@ -65,7 +65,8 @@ const INSTRUCOES = `Você responde perguntas de quem decide sobre pedidos com pr
 - Quem pergunta já é da operação: para o que você não sabe, indique a tela Hoje, Causas ou Resultado, se ela mostrar, ou diga que os dados não têm.`
 
 // O modelo pequeno às vezes responde a uma ordem com números. A resposta é sempre a mesma, então não depende dele.
-const ORDEM = /^\s*(por favor,?\s*)?(aprove|aprova|recuse|recusa|execute|executa|reenvie|reenvia|reembolse|reembolsa|cancele|cancela)(?![\p{L}-])/iu
+// Com "?" é pergunta: "reembolsa ou reenvia, qual custa menos?".
+const ORDEM = /^(?=[^?]*$)\s*(por favor,?\s*)?(aprove|aprova|recuse|recusa|execute|executa|reenvie|reenvia|reembolse|reembolsa|cancele|cancela)(?![\p{L}-])/iu
 const SO_CONSULTA = 'Este chat só consulta: ele não aprova, não recusa e não executa nada. Para decidir, use os botões nas telas Hoje e Causas.'
 
 const naFila = (casos: Caso[], orderId: string) => filaPorRisco(casos).slice(0, CASOS_POR_DIA).find(c => c.orderId === orderId)

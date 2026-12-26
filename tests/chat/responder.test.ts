@@ -57,7 +57,8 @@ test('ordem para agir recebe resposta fixa, sem chamar a IA', async () => {
     expect(r!.texto).toMatch(/Hoje.*Causas/)
     expect(r!.texto).not.toContain('R$')
   }
-  expect((await perguntar(falar('Certo.').modelo, 'Aprove-se o quê, segundo as regras?'))!.texto).toBe('Certo.')
+  for (const pergunta of ['Aprove-se o quê, segundo as regras?', 'Reembolsa ou reenvia, qual custa menos?', 'Cancela mais quem atrasa mais?'])
+    expect((await perguntar(falar('Certo.').modelo, pergunta))!.texto).toBe('Certo.')
 })
 test('uma ordem anterior não contamina a pergunta seguinte', async () => {
   const enviada = async (anterior: string) => {

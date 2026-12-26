@@ -16,6 +16,11 @@ export type PainelResultado = Awaited<ReturnType<typeof montarResultado>>
 export type Painel = Awaited<ReturnType<typeof montarPainel>>
 
 const RESOLVIDO = new Set<Estado>(['executada', 'aprovada'])
+/** Cobrar a transportadora não entrega o pedido: ele continua em risco até chegar. */
+const emAberto = (c: Caso, e?: ExecucaoPublica) =>
+  !e || !RESOLVIDO.has(e.estado) || (e.proposta?.acao === 'cobrar_transportadora' && !c.dataEntrega)
+/** Sem cota, a investigação é encerrada antes do primeiro passo. */
+const nemComecou = (e: Execucao) => e.estado === 'falhou' && !e.passos.length
 
 /** Lista fechada de campos: o ID e a receita total do cliente não vão para o navegador. O ticket médio vai, para explicar o risco. */
 export function paraPublico(c: Caso) {
@@ -52,10 +57,10 @@ export async function montarPainel(repo: Repositorio, sessao: string, instante?:
   const agora = instante ?? Date.now()
   const execucoes: Record<string, ExecucaoPublica> = {}
   for (const e of registro) {
-    if (e.estado === 'falhou' && !e.passos.length) continue
+    if (nemComecou(e)) continue
     execucoes[e.orderId] ??= execucaoPublica(e, agora)
   }
-  const abertos = todos.filter(c => !RESOLVIDO.has(execucoes[c.orderId]?.estado))
+  const abertos = todos.filter(c => emAberto(c, execucoes[c.orderId]))
   return {
     casos: filaPorRisco(todos).slice(0, CASOS_POR_DIA).map(paraPublico),
     execucoes,
@@ -91,7 +96,7 @@ export async function montarResultado(repo: Repositorio, sessao: string) {
   const [casos, execucoes, decisoes] = await Promise.all([repo.todosOsCasos(), repo.registro(sessao), repo.decisoesPlanos(sessao)])
   const nomes = Object.fromEntries(resumirCausas(casos).focos.map(f => [f.id, f.nome])) as Partial<Record<CausaId, string>>
   const agora = Date.now()
-  const publicas = execucoes.map(e => execucaoPublica(e, agora))
+  const publicas = execucoes.filter(e => !nemComecou(e)).map(e => execucaoPublica(e, agora))
   return {
     risco: riscoTotal(casos),
     reposicao: somarReposicao(casos),
