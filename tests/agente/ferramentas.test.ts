@@ -70,6 +70,10 @@ test('custos: diz por que uma opção não é permitida', async () => {
   const { texto } = await consultar('comparar_custos', caso({ tipo: 'rastreio_parado' }))
   expect(texto).toMatch(/Reenviar: não permitido.*10 dias/)
 })
+test('custos: na ruptura, diz que não há estoque para reenviar', async () => {
+  const { texto } = await consultar('comparar_custos', caso({ tipo: 'ruptura_pos_venda' }))
+  expect(texto).toMatch(/Reenviar: não permitido.*estoque/)
+})
 test('consulta inexistente responde com as opções', async () => {
   const r = await consultar('apagar_tudo', caso())
   expect(r.texto).toMatch(/consultar_cliente/)

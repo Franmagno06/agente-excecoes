@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "carregar": "node --env-file=.env.local --import tsx scripts/carregar.ts",
+    "terminal": "node --env-file=.env.local --import tsx scripts/terminal.ts",
     "test:banco": "node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/dados/supabase.test.ts"
   },
   "dependencies": {

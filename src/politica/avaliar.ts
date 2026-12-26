@@ -4,10 +4,14 @@ import { reais } from './valores'
 
 export const ACOES = ['cobrar_transportadora', 'pedir_dado_cliente', 'reenviar', 'reembolsar', 'encaminhar'] as const
 export type Acao = (typeof ACOES)[number]
+export const NOME_DA_ACAO: Record<Acao, string> = {
+  cobrar_transportadora: 'Cobrar a transportadora', pedir_dado_cliente: 'Pedir um dado ao cliente',
+  reenviar: 'Reenviar o pedido', reembolsar: 'Reembolsar', encaminhar: 'Encaminhar a uma pessoa',
+}
 export type Proposta = { acao: Acao; motivo: string; mensagem: string; trocarLote?: boolean }
 export type Veredito = { tipo: 'executar' | 'aprovar' | 'recusar'; custo: number; razao: string }
 
-const REPOR: Acao[] = ['reenviar', 'reembolsar']
+export const REPOR: Acao[] = ['reenviar', 'reembolsar']
 const ACEITAS: Record<TipoExcecao, Acao[]> = {
   atraso_entrega: ['cobrar_transportadora', ...REPOR],
   rastreio_parado: ['cobrar_transportadora', ...REPOR],
@@ -26,6 +30,7 @@ const recusar = (razao: string): Veredito => ({ tipo: 'recusar', custo: 0, razao
 export function avaliar(caso: Caso, { acao, trocarLote }: Proposta): Veredito {
   if (caso.falsoAtraso) return recusar('O pedido está dentro do prazo correto: não há o que tratar.')
   if (acao === 'encaminhar') return { tipo: 'aprovar', custo: 0, razao: 'O caso precisa da análise de uma pessoa.' }
+  if (caso.tipo === 'ruptura_pos_venda' && acao === 'reenviar') return recusar('Não há estoque para reenviar.')
   if (!ACEITAS[caso.tipo].includes(acao)) return recusar('Esta ação não resolve este tipo de exceção.')
   if (!REPOR.includes(acao)) return { tipo: 'executar', custo: 0, razao: 'Ação sem custo e reversível.' }
 
