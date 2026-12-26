@@ -28,9 +28,14 @@ test('atraso dentro do prazo correto é falso e não tem risco', () => {
 test('só atraso de entrega pode ser falso', () =>
   expect(calcularCaso(pedido({ tipo: 'rastreio_parado', dataPedido: '2026-09-27' }), cliente(), transporte()))
     .toMatchObject({ diasAtraso: 0, falsoAtraso: false }))
-test('avaria não tem risco de cancelamento, mas exige reposição', () =>
-  expect(calcularCaso(pedido({ tipo: 'avaria_transporte' }), cliente(), transporte()))
+test('avaria já entregue não tem risco de cancelamento, mas exige reposição', () =>
+  expect(calcularCaso(pedido({ tipo: 'avaria_transporte', dataEntrega: '2026-09-28' }), cliente(), transporte()))
     .toMatchObject({ riscoCancelamento: 0, exigeReposicao: true }))
+test.each(['rastreio_parado', 'extravio', 'devolvido_transportadora', 'falha_personalizacao', 'endereco_divergente', 'ruptura_pos_venda'] as const)(
+  '%s atrasado e sem entrega tem risco de cancelamento', tipo =>
+    expect(calcularCaso(pedido({ tipo }), cliente(), transporte()).riscoCancelamento).toBeCloseTo(22))
+test('pagamento pendente não conta cancelamento: não há o que reembolsar', () =>
+  expect(calcularCaso(pedido({ tipo: 'pagamento_pendente' }), cliente(), transporte())).toMatchObject({ riscoCancelamento: 0, diasAtraso: 10 }))
 test('custo de reenvio é CMV mais frete', () => {
   const c = calcularCaso(pedido(), cliente(), transporte())
   expect(c.custoReenvio).toBeCloseTo(36)

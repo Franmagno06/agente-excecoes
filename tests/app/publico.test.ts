@@ -28,7 +28,8 @@ test('a chance de cancelar vem com a faixa de atraso, ou com o motivo de não co
   expect(motivo(10)).toBe('atraso de 6 a 10 dias úteis')
   expect(motivo(11)).toBe('atraso de mais de 10 dias úteis')
   expect(motivo(0)).toBe('o prazo ainda não venceu')
-  expect(motivo(12, { tipo: 'endereco_divergente' })).toMatch(/^este projeto só conta cancelamento em atraso, rastreio parado e extravio/)
+  expect(motivo(12, { tipo: 'endereco_divergente' })).toBe('atraso de mais de 10 dias úteis')
+  expect(motivo(12, { tipo: 'pagamento_pendente' })).toMatch(/pagamento.*reembolsar.*escolha deste projeto/)
   expect(motivo(12, { tipo: 'atraso_entrega', dataEntrega: '2026-09-29' })).toBe('o pedido já foi entregue')
 })
 test('os números contam a fila, os falsos e o que espera decisão', async () => {

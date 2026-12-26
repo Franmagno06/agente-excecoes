@@ -74,6 +74,7 @@ export default function Inicio() {
         <dl className="escolhas">
           <div><dt>Limite de R$ {TETO_REENVIO_SEM_APROVACAO} por reenvio</dt><dd>Até esse valor o agente age sozinho.<Suspense fallback={null}><Teto /></Suspense></dd></div>
           <div><dt>Uma compra futura por cliente</dt><dd>O risco conta só a próxima compra, pelo ticket médio, para não exagerar a perda.</dd></div>
+          <div><dt>Pagamento pendente não cancela</dt><dd>O risco de cancelamento vale para todo pedido atrasado e ainda não entregue, menos os de pagamento pendente: não haveria o que reembolsar.</dd></div>
           <div><dt>{DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis de espera</dt><dd>Antes disso, o agente cobra a transportadora em vez de repor o pedido atrasado.</dd></div>
           <div><dt>Metade dos casos termina bem</dt><dd>É o ponto de partida da tela Resultado. Você muda esse número lá.</dd></div>
         </dl>

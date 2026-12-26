@@ -16,7 +16,9 @@ O código faz as contas, o agente investiga e decide, e uma política fixa autor
 
 Risco = chance de cancelar × valor do pedido + metade da chance de recompra × ticket médio do cliente.
 
-As porcentagens são da empresa. São escolhas do projeto: contar uma única compra futura, o limite de R$ 60 e só repor um pedido parado depois de 10 dias úteis de atraso.
+A chance de cancelar vale para todo pedido atrasado e ainda não entregue.
+
+As porcentagens são da empresa. São escolhas do projeto: não contar cancelamento em pagamento pendente, contar uma única compra futura, o limite de R$ 60 e só repor um pedido parado depois de 10 dias úteis de atraso.
 
 ## Rodar no computador
 
