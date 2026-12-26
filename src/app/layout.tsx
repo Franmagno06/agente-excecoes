@@ -7,7 +7,7 @@ const inter = Inter({ variable: '--fonte-texto', subsets: ['latin'] })
 const poppins = Poppins({ variable: '--fonte-titulo', subsets: ['latin'], weight: '600' })
 
 export const metadata: Metadata = {
-  title: 'Central de exceções',
+  title: 'Destrava: central de exceções',
   description: 'Um agente de IA que prioriza, investiga e trata pedidos com problema.',
 }
 

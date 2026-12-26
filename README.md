@@ -1,4 +1,4 @@
-# Central de exceções
+# Destrava: central de exceções
 
 Um agente de IA que prioriza, investiga e trata pedidos com problema: atraso, extravio, avaria, ruptura e outros sete tipos.
 

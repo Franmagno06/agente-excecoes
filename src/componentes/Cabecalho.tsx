@@ -15,7 +15,7 @@ export function Cabecalho() {
 
   return (
     <header className="cabecalho">
-      <span className="marca">Central de exceções</span>
+      <span className="marca">Destrava <small>central de exceções</small></span>
       <nav aria-label="Telas">
         <span className="aba ativa" aria-current="page">Hoje</span>
         {['Causas', 'Resultado', 'Perguntar'].map(nome => (

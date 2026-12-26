@@ -20,7 +20,8 @@ main > * { min-width: 0; }
 
 .cabecalho { display: flex; align-items: center; gap: 16px 40px; min-height: 64px; padding: 12px 40px; background: var(--azul); color: #fff; }
 .cabecalho :focus-visible { outline-color: #fff; }
-.marca { font-size: 18px; white-space: nowrap; }
+.marca { font-size: 20px; line-height: 24px; white-space: nowrap; }
+.marca small { display: block; font: 13px/16px var(--fonte-texto), sans-serif; }
 .cabecalho nav { display: flex; flex: 1; gap: 4px; }
 .aba { padding: 7px 14px; border-radius: 6px; font-weight: 600; }
 .aba.ativa { background: #fff; color: var(--azul); }

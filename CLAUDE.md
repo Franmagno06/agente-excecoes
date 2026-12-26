@@ -1,4 +1,4 @@
-# Central de exceções
+# Destrava: central de exceções
 
 Site em que um agente de IA prioriza, investiga e trata pedidos com exceção. Entrega de um desafio individual: um site público sem login e este repositório.
 
