@@ -7,7 +7,7 @@ import { criarCaso } from '../app/apoio'
 const casos = Array.from({ length: 3 }, (_, i) =>
   criarCaso({ orderId: `P${i}`, customerId: `C${i}`, tipo: 'falha_personalizacao', maquina: 'IMP-02' }))
 const plano = { correcao: 'Parar a máquina.', responsavel: 'Manutenção' }
-const medida = 'Casos por semana: ficar abaixo de 3, a média do período, e seguir caindo.'
+const medida = 'Casos por semana: ficar abaixo de 3 por três semanas seguidas. 3 é o menor número já registrado em uma semana inteira de pedidos.'
 const falar = (...planos: object[]): Modelo => async () => {
   const p = planos.shift()
   if (!p) throw new Error('chamada a mais')
@@ -25,6 +25,22 @@ test('plano com número inventado ou incompleto tem uma nova tentativa, e depois
 test('frase cortada no meio não vira plano', async () => {
   const cortado = { ...plano, correcao: 'Parar a máquina e passar parte do' }
   expect((await redigirPlano('imp-02', { modelo: falar(cortado, plano), casos })).plano.correcao).toBe(plano.correcao)
+})
+test.each(['Tratar a semana que concentra a maior parte dos casos.', 'Rever o turno, com a maioria das falhas.', 'Cortar metade das falhas.'])(
+  'proporção sem conta não vira plano: %s', async correcao => {
+    expect((await redigirPlano('imp-02', { modelo: falar({ ...plano, correcao }, plano), casos })).plano.correcao).toBe(plano.correcao)
+  })
+test('o plano do prazo não manda priorizar pedido que não está atrasado', async () => {
+  const falsos = [criarCaso({ tipo: 'atraso_entrega', dataEntrega: '2026-09-08' })]
+  const ruim = { ...plano, correcao: 'Corrigir a regra e priorizar os falsos atrasos.' }
+  expect((await redigirPlano('prazo', { modelo: falar(ruim, plano), casos: falsos })).plano.correcao).toBe(plano.correcao)
+})
+test('a meta fica abaixo da melhor semana, para não nascer batida', () => {
+  const porSemana = [1, 14, 13, 15, 13, 8, 10, 15, 7]
+  const avarias = porSemana.flatMap((n, i) => Array.from({ length: n }, (_, j) => criarCaso({
+    orderId: `A${i}-${j}`, tipo: 'avaria_transporte', transportadora: 'Carga Norte',
+    dataPedido: ['2026-08-01', '2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21'][i] })))
+  expect(comoMedir('carga-norte', avarias)).toContain('ficar abaixo de 7 ')
 })
 test('quando os casos sobem, a meta é voltar ao nível de antes', () => {
   const semanas = ['2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21']

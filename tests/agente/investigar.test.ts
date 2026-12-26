@@ -115,6 +115,15 @@ describe('respostas ruins do modelo', () => {
     expect(recebidas[2].msgs.at(-1)).toMatchObject({ role: 'tool', content: expect.stringContaining('Reenviar:') })
     expect(final.estado).toBe('executada')
   })
+  test('com mais de 10 dias úteis parado, não cobra sem comparar os custos; até 10, cobra direto', async () => {
+    const parado = (dataPedido: string) => criarCaso({ tipo: 'rastreio_parado', dataPedido })
+    const longo = await rodar(parado('2026-08-07'), [padroes(), agir('cobrar_transportadora'), agir('reenviar')])
+    expect(longo.passos[1].titulo).toBe('Custos (exigido pelo sistema)')
+    expect(longo.recebidas[2].msgs.at(-1)!.content).toMatch(/mais de 10 dias úteis.*Reenviar custa menos que a perda esperada/)
+    expect(longo.final).toMatchObject({ estado: 'aguardando', proposta: { acao: 'reenviar' } })
+    const curto = await rodar(parado('2026-09-15'), [padroes(), agir('cobrar_transportadora')])
+    expect(curto.final).toMatchObject({ estado: 'executada', proposta: { acao: 'cobrar_transportadora' } })
+  })
   test('uma consulta já feita não é oferecida de novo', async () => {
     const { recebidas } = await rodar(criarCaso(), [chamada('comparar_custos'), agir('reenviar')])
     expect(recebidas[1].nomes).not.toContain('comparar_custos')

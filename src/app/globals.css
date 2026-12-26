@@ -80,6 +80,8 @@ p.aviso:empty { display: none; }
 .rodape-fila .botao { margin-left: auto; }
 
 .caso { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px; scroll-margin-top: 16px; }
+.lado { min-width: 0; scroll-margin-top: 16px; }
+.voltar { display: none; }
 .titulo-caso { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .fatos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; }
 .fatos dd { margin-top: 2px; font-weight: 600; }
@@ -187,7 +189,7 @@ main:has(.capa) .ajuda { margin-top: 4px; }
 .plano dd::first-letter { text-transform: uppercase; }
 .plano + .ajuda { margin-top: 10px; font-size: 13px; }
 
-.pergunte { display: grid; gap: 12px; padding: 16px; border-radius: 8px; }
+.pergunte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 8px; }
 .pergunte:not(.cartao) { background: var(--fundo); }
 .pergunte.cartao { padding: 24px; max-width: 960px; }
 .pergunte h3 { margin: 0; }
@@ -236,6 +238,7 @@ output { font: 600 24px/32px var(--fonte-titulo), sans-serif; color: var(--azul)
   .cabecalho { flex-wrap: wrap; padding: 12px 16px; justify-content: space-between; }
   .cabecalho nav { order: 3; flex: 1 0 100%; overflow-x: auto; }
   .aba { padding: 11px 10px; }
+  .voltar { display: block; position: sticky; top: 8px; z-index: 1; min-height: 44px; margin: 0 auto 8px; padding: 8px 16px; border: 1px solid var(--borda); border-radius: 22px; background: var(--superficie); color: var(--azul); font-weight: 600; }
   .topo-fila select, summary { min-height: 44px; }
   summary { padding: 12px 0; }
   .colunas { grid-template-columns: minmax(0, 1fr); }

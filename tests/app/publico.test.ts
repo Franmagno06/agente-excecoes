@@ -28,7 +28,7 @@ test('a chance de cancelar vem com a faixa de atraso, ou com o motivo de não co
   expect(motivo(10)).toBe('atraso de 6 a 10 dias úteis')
   expect(motivo(11)).toBe('atraso de mais de 10 dias úteis')
   expect(motivo(0)).toBe('o prazo ainda não venceu')
-  expect(motivo(12, { tipo: 'endereco_divergente' })).toBe('a tabela da empresa só mede cancelamento por atraso')
+  expect(motivo(12, { tipo: 'endereco_divergente' })).toMatch(/^este projeto só conta cancelamento em atraso, rastreio parado e extravio/)
   expect(motivo(12, { tipo: 'atraso_entrega', dataEntrega: '2026-09-29' })).toBe('o pedido já foi entregue')
 })
 test('os números contam a fila, os falsos e o que espera decisão', async () => {
@@ -62,6 +62,12 @@ test('pedido cobrado da transportadora continua nos totais até ser entregue', a
   const { numeros } = await montarPainel(repo, ANA)
   expect(numeros.pedidos).toBe(1)
   expect(numeros.risco).toBeCloseTo(a.risco)
+})
+test('limpar os falsos atrasos aparece no histórico, só para quem limpou', async () => {
+  const repo = usarRepositorio([criarCaso({ orderId: 'F', tipo: 'atraso_entrega', dataEntrega: '2026-09-08' })])
+  await repo.limparFalsos(ANA)
+  expect((await montarResultado(repo, ANA)).registro).toMatchObject([{ assunto: 'Falsos atrasos', estado: 'aprovada', texto: '1 pedido encerrado, sem atraso real' }])
+  expect((await montarResultado(repo, BIA)).registro).toEqual([])
 })
 test('investigação que nem começou não aparece no histórico', async () => {
   const repo = usarRepositorio([criarCaso({ orderId: 'A' })])

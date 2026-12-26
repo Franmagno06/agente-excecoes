@@ -11,7 +11,7 @@ export function fatosDaCausa(id: CausaId, casos: Caso[]): string {
   const { focos, prazo } = resumirCausas(casos)
   if (id === 'prazo') return [
     `Problema: o sistema calcula a data prometida em dias corridos, mas a promessa ao cliente é em dias úteis (1 de separação mais o prazo da transportadora).`,
-    `Efeito: ${prazo.casos} falsos atrasos, pedidos que entraram na fila sem estar atrasados. ${prazo.emTransito} ainda estão em trânsito, dentro do prazo correto.`,
+    `Efeito: ${prazo.casos} falsos atrasos, pedidos que entraram na fila sem estar atrasados. ${prazo.emTransito} ainda estão em trânsito, dentro do prazo correto. Nenhum precisa de tratativa: não proponha priorizar estes pedidos.`,
     `Falsos atrasos por semana do pedido: ${semanas(prazo.semanas)}.`,
     `Opções da operação: corrigir a regra do cálculo no sistema e recalcular as datas dos pedidos abertos.`,
     `Cada tratativa leva 12 minutos, e o time faz 150 por dia.`,
@@ -73,7 +73,9 @@ export function comoMedir(id: CausaId, casos: Caso[]): string {
   const { focos } = resumirCausas(casos)
   if (id === 'prazo') return 'Falsos atrasos por semana: chegar a zero depois da correção.'
   const { semanas: l } = focos.find(f => f.id === id)!
+  // A primeira das nove semanas começa antes do período e fica de fora.
+  const melhor = Math.min(...l.slice(-8).map(s => s.valor))
   return subiu(l)
     ? `Casos por semana: voltar a ${media(l.slice(-8, -5))}, a média antes da alta. Nas últimas três semanas foram ${media(l.slice(-3))}.`
-    : `Casos por semana: ficar abaixo de ${media(l)}, a média do período, e seguir caindo.`
+    : `Casos por semana: ficar abaixo de ${melhor} por três semanas seguidas. ${melhor} é o menor número já registrado em uma semana inteira de pedidos.`
 }

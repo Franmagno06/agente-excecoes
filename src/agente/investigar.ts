@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { EstadoFinal, Passo, Repositorio } from '@/dados/repositorio'
 import { DATA_REFERENCIA, DIAS_PARA_REPOR_PEDIDO_PARADO } from '@/dominio/config'
 import type { Caso } from '@/dominio/tipos'
-import { ACOES, avaliar, NOME_DA_ACAO, REPOR, type Proposta } from '@/politica/avaliar'
+import { ACOES, avaliar, NOME_DA_ACAO, podeReporParado, REPOR, type Proposta } from '@/politica/avaliar'
 import { prometeDesconto, valoresDesconhecidos } from '@/politica/valores'
 import { CONSULTAS, executarConsulta } from './ferramentas'
 import { SemCota, type Ferramenta, type MensagemModelo, type Modelo } from './groq'
@@ -149,7 +149,7 @@ export async function* investigar(
         : 'Antes de agir, investigue com uma das consultas.')
       continue
     }
-    if (REPOR.includes(proposta.acao) && !feitas.has('comparar_custos')) {
+    if ((REPOR.includes(proposta.acao) || (proposta.acao === 'cobrar_transportadora' && podeReporParado(caso))) && !feitas.has('comparar_custos')) {
       yield await consultar('comparar_custos', 'Custos (exigido pelo sistema)', '\nConfirme a ação ou escolha outra, com base nestes custos.')
       continue
     }

@@ -42,8 +42,8 @@ function Decisao({ valor, execucao: { estado, proposta, custo, passos } }: { val
   return <div className={`decisao ${classe}`}><strong>{titulo}</strong><p>{texto}</p>{proposta?.acao === 'reenviar' && custo > 0 && <small>Custo do reenvio: {contaDoReenvio(valor, custo)}.</small>}</div>
 }
 
-export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, aoInvestigar, aoDecidir }: {
-  caso: CasoPublico; posicao: number; execucao?: ExecucaoPublica; passosAoVivo: Passo[] | null; ocupado: boolean
+export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, semCota, aoInvestigar, aoDecidir }: {
+  caso: CasoPublico; posicao: number; execucao?: ExecucaoPublica; passosAoVivo: Passo[] | null; ocupado: boolean; semCota: boolean
   aoInvestigar: () => void; aoDecidir: (id: string, decisao: 'aprovada' | 'recusada', mensagem?: string) => void
 }) {
   const [rascunho, setRascunho] = useState<string | null>(null)
@@ -103,10 +103,12 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, aoInvesti
       )}
       {podeInvestigar && (
         <div>
-          <button className="botao destaque" onClick={aoInvestigar} disabled={ocupado}>
-            {estado ? 'Investigar de novo' : 'Investigar com o agente'}
+          <button className={semCota ? 'botao' : 'botao destaque'} onClick={aoInvestigar} disabled={ocupado}>
+            {semCota ? 'Procurar investigação gravada' : estado ? 'Investigar de novo' : 'Investigar com o agente'}
           </button>
-          <p className="ajuda">O agente consulta o que precisa sobre cliente, padrões e custos. Depois decide o que fazer. Gastos acima de R$ 60 e reembolsos esperam sua aprovação.</p>
+          <p className="ajuda">{semCota
+            ? 'O limite de uso da IA foi atingido. Se este caso já tiver uma investigação gravada, ela aparece aqui.'
+            : 'O agente consulta o que precisa sobre cliente, padrões e custos. Depois decide o que fazer. Gastos acima de R$ 60 e reembolsos esperam sua aprovação.'}</p>
         </div>
       )}
     </>

@@ -18,7 +18,14 @@ Com os fatos abaixo, escreva um plano de ação curto e chame propor_plano.
 - Português do Brasil, simples e direto, para quem decide na operação.
 - Use só os fatos. Copie os números como estão, sem fazer contas nem inventar metas.
 - A correção é uma ordem clara: o que fazer primeiro e o que fazer se a causa se confirmar. Escolha entre as opções da operação.
-- Os dados mostram concentração, não prova: não afirme a causa como certa.`
+- Os dados mostram concentração, não prova: não afirme a causa como certa.
+- Não escreva "maior parte", "maioria" nem "metade": cite o número dos fatos.`
+
+// O conferidor de números não pega proporção escrita em palavras: 48% já virou "a maior parte".
+const PROPORCAO = /\b(maior parte|maioria|metade|dobro|triplo)\b/i
+/** Falso atraso não está atrasado: não há o que priorizar. */
+const semBase = (id: CausaId, texto: string, fatos: string) =>
+  temNumeroSemFonte(texto, fatos) || PROPORCAO.test(texto) || (id === 'prazo' && /prioriz/i.test(texto))
 
 /** Uma chamada por causa, com uma nova tentativa se o plano vier incompleto ou com número sem fonte. */
 export async function redigirPlano(id: CausaId, { modelo, casos }: { modelo: Modelo; casos: Caso[] }): Promise<{ plano: Plano; modelo: string }> {
@@ -28,9 +35,9 @@ export async function redigirPlano(id: CausaId, { modelo, casos }: { modelo: Mod
     const r = await modelo(msgs, [PROPOR])
     try {
       const plano = PlanoRedigido.parse(JSON.parse(r.mensagem.tool_calls?.[0]?.function.arguments ?? ''))
-      if (!temNumeroSemFonte(Object.values(plano).join(' '), fatos)) return { plano: { evidencia: evidencia(id, casos), ...plano, medida: comoMedir(id, casos) }, modelo: r.modelo }
+      if (!semBase(id, Object.values(plano).join(' '), fatos)) return { plano: { evidencia: evidencia(id, casos), ...plano, medida: comoMedir(id, casos) }, modelo: r.modelo }
     } catch { /* incompleto: tenta de novo */ }
-    msgs.push({ role: 'user', content: 'O plano veio incompleto ou com um número que não está nos fatos. Chame propor_plano de novo.' })
+    msgs.push({ role: 'user', content: 'O plano veio incompleto, com um número que não está nos fatos, com uma proporção em palavras ou priorizando pedidos sem atraso. Chame propor_plano de novo.' })
   }
   throw new Error(`O agente não chegou a um plano válido para ${id}.`)
 }

@@ -40,7 +40,7 @@ export interface Repositorio {
   gravacao(orderId: string): Promise<Execucao | null>
   /** Devolve quantos foram encerrados agora. */
   limparFalsos(sessao: string): Promise<number>
-  falsosEncerrados(sessao: string): Promise<number>
+  falsosEncerrados(sessao: string): Promise<{ quantidade: number; criadaEm: string } | null>
   /** Um plano por causa, igual para todos os visitantes. A decisão é de cada um. */
   planos(): Promise<Partial<Record<CausaId, PlanoSalvo>>>
   guardarPlano(foco: CausaId, plano: Plano, modelo: string): Promise<void>

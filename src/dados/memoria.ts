@@ -11,7 +11,7 @@ export function criarMemoria(casos: Caso[], agora: () => number = Date.now): Rep
   let execucoes: Execucao[] = []
   const planos: Partial<Record<CausaId, PlanoSalvo>> = {}
   let decisoes: (DecisaoPlano & { sessao: string })[] = []
-  const falsos = new Map<string, number>()
+  const falsos = new Map<string, { quantidade: number; criadaEm: string }>()
   const usos = new Map<string, number>()
   const achar = (id: string) => execucoes.find(e => e.id === id)
   const doVisitante = (sessao: string) => execucoes.filter(e => e.sessao === sessao && !e.gravada)
@@ -56,10 +56,10 @@ export function criarMemoria(casos: Caso[], agora: () => number = Date.now): Rep
     async limparFalsos(sessao) {
       if (falsos.has(sessao)) return 0
       const total = casos.filter(c => c.falsoAtraso).length
-      falsos.set(sessao, total)
+      falsos.set(sessao, { quantidade: total, criadaEm: new Date(agora()).toISOString() })
       return total
     },
-    falsosEncerrados: async sessao => falsos.get(sessao) ?? 0,
+    falsosEncerrados: async sessao => falsos.get(sessao) ?? null,
     planos: async () => structuredClone(planos),
     async guardarPlano(foco, plano) { planos[foco] = { ...plano, criadoEm: new Date(agora()).toISOString() } },
     decisoesPlanos: async sessao => decisoes.filter(d => d.sessao === sessao).map(({ foco, decisao, criadaEm }) => ({ foco, decisao, criadaEm })).reverse(),

@@ -96,8 +96,8 @@ export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
       return quantidade
     },
     async falsosEncerrados(sessao) {
-      const linha = conferir(await db.from('falsos_encerrados').select('quantidade').eq('sessao', sessao).maybeSingle())
-      return (linha as { quantidade: number } | null)?.quantidade ?? 0
+      const linha = conferir(await db.from('falsos_encerrados').select('quantidade, criado_em').eq('sessao', sessao).maybeSingle()) as { quantidade: number; criado_em: string } | null
+      return linha && { quantidade: linha.quantidade, criadaEm: linha.criado_em }
     },
     async planos() {
       const linhas = conferir(await db.from('planos').select('foco, conteudo, criado_em')) as { foco: CausaId; conteudo: Plano; criado_em: string }[]

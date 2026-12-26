@@ -82,6 +82,10 @@ function comparacoes(c: Caso): string {
     + (custo > TETO_REENVIO_SEM_APROVACAO ? `O reenvio está acima do limite de ${teto}, por isso só uma pessoa pode aprovar.` : `O reenvio cabe no limite de ${teto} em que o agente age sozinho.`)
 }
 
+/** O mesmo que a tela mostra. A receita total fica no servidor. */
+const ticketMedio = ({ cliente: { receita, nPedidos } }: Caso) =>
+  `Ticket médio do cliente: ${reais(receita / nPedidos)}, que é o total já comprado dividido por ${nPedidos} ${nPedidos === 1 ? 'pedido' : 'pedidos'}. O total em si não aparece no chat nem na tela, para proteger o cliente.`
+
 async function fatosDoCaso(caso: Caso, { repo, sessao }: Deps): Promise<{ fatos: string; resumo: Dados }> {
   const [cliente, padroes, custos] = await Promise.all(
     ['consultar_cliente', 'buscar_padroes', 'comparar_custos'].map(async n => (await executarConsulta(n, caso, repo)).texto))
@@ -93,7 +97,7 @@ async function fatosDoCaso(caso: Caso, { repo, sessao }: Deps): Promise<{ fatos:
     'Se a pessoa recusar, nada é feito e o caso continua na fila.',
   ].join('\n')
   return {
-    fatos: [`Pedido: ${descrever(caso)}`, 'Os dados registram o tipo do problema, mas não têm foto, relato nem outra prova dele.', `Cliente: ${cliente}`, `Padrões: ${padroes}`, `Custos: ${custos}`, comparacoes(caso), decisao].filter(Boolean).join('\n'),
+    fatos: [`Pedido: ${descrever(caso)}`, 'Os dados registram o tipo do problema, mas não têm foto, relato nem outra prova dele.', `Cliente: ${cliente}`, ticketMedio(caso), `Padrões: ${padroes}`, `Custos: ${custos}`, comparacoes(caso), decisao].filter(Boolean).join('\n'),
     resumo: { texto: `${cliente}\n${custos}`, fonte: 'dados deste pedido', linhas: [], emReais: false },
   }
 }
@@ -192,11 +196,15 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
     resposta ||= (await deps.modelo(msgs, [])).mensagem.content
     const texto = resposta.replaceAll('**', '').trim()
     const { texto: resumo, ...resto } = dados ?? base.resumo
-    if (texto && !temNumeroSemFonte(texto, fonte)) return { ...resto, texto, semIA: false }
+    // No caso e na causa, o modelo às vezes consulta a fila sem precisar: o gráfico só entra se a resposta fala dele.
+    const linhas = ctx.tipo === 'livre' || resto.linhas.some(l => texto.toLowerCase().includes(l.rotulo.toLowerCase())) ? resto.linhas : []
+    if (texto && !temNumeroSemFonte(texto, fonte)) return { ...resto, linhas, texto, semIA: false }
     return { ...resto, texto: `${texto ? 'Não consegui conferir os números da resposta da IA' : 'A IA não chegou a uma resposta'}. Estes são os dados:\n${resumo}`, semIA: true }
   } catch (erro) {
     if (!(erro instanceof SemCota)) console.error(erro)
     const { texto, ...resto } = dados ?? base.resumo
-    return { ...resto, texto: `${erro instanceof SemCota ? erro.message : 'A IA está fora do ar.'} Estes são os dados, sem a explicação dela:\n${texto}`, semIA: true }
+    const motivo = erro instanceof SemCota ? erro.message : 'A IA está fora do ar.'
+    if (!dados && ctx.tipo === 'livre') return { ...resto, texto: `${motivo} Sem ela, não consigo responder a esta pergunta. As perguntas prontas desta tela funcionam sem a IA.`, fonte: 'regras do site', semIA: true }
+    return { ...resto, texto: `${motivo} Estes são os dados, sem a explicação dela:\n${texto}`, semIA: true }
   }
 }

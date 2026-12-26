@@ -1,9 +1,9 @@
 import type { Repositorio } from '@/dados/repositorio'
-import { RECEITA_ALTO_VALOR } from '@/dominio/config'
+import { DIAS_PARA_REPOR_PEDIDO_PARADO, RECEITA_ALTO_VALOR } from '@/dominio/config'
 import { riscoTotal } from '@/dominio/fila'
 import { NOME_DO_FOCO } from '@/dominio/focos'
 import type { Caso } from '@/dominio/tipos'
-import { avaliar, type Acao } from '@/politica/avaliar'
+import { avaliar, podeReporParado, type Acao } from '@/politica/avaliar'
 import { reais } from '@/politica/valores'
 import type { Ferramenta } from './groq'
 
@@ -64,7 +64,9 @@ function custos(caso: Caso): Consulta {
       opcao('Reenviar', 'reenviar', reenvio),
       opcao('Reembolsar', 'reembolsar', caso.valor),
       `Não resolver: perda esperada de ${reais(perda)} no total (${reais(cancelamento)} por cancelamento e ${reais(recompra)} por recompra), e o cliente fica sem solução.`,
-    ].join('\n'),
+      podeReporParado(caso) && `O pedido está com mais de ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis de atraso. Só cobrar a transportadora é a regra para até ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis. Agora, `
+        + (reenvio < perda ? 'proponha o reenvio a uma pessoa. Reenviar custa menos que a perda esperada.' : 'cobrar ainda pode valer: reenviar não custa menos que a perda esperada.'),
+    ].filter(Boolean).join('\n'),
     valores: [reenvio, caso.valor, perda, cancelamento, recompra],
   }
 }

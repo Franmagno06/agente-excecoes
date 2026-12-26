@@ -24,6 +24,10 @@ const ACEITAS: Record<TipoExcecao, Acao[]> = {
 }
 const LOTE_COM_VAZAMENTO = { sku: 'APC-1067', lote: 'L2607-B' }
 
+/** Atraso longo, sem entrega: esperar deixa de ser a única saída. */
+export const podeReporParado = (c: Caso) =>
+  (c.tipo === 'atraso_entrega' || c.tipo === 'rastreio_parado') && !c.dataEntrega && c.diasAtraso > DIAS_PARA_REPOR_PEDIDO_PARADO
+
 const recusar = (razao: string): Veredito => ({ tipo: 'recusar', custo: 0, razao })
 
 /** Última palavra sobre a ação proposta pelo agente. Não depende do modelo e não pode ser contornada por ele. */

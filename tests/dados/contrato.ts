@@ -90,11 +90,11 @@ export function contrato(nome: string, criar: () => Ambiente) {
     test('limpar falsos atrasos conta uma vez por visitante', async () => {
       const falsos = (await repo.todosOsCasos()).filter(c => c.falsoAtraso).length
       expect(falsos).toBeGreaterThan(0)
-      expect(await repo.falsosEncerrados(a)).toBe(0)
+      expect(await repo.falsosEncerrados(a)).toBeNull()
       expect(await repo.limparFalsos(a)).toBe(falsos)
       expect(await repo.limparFalsos(a)).toBe(0)
-      expect(await repo.falsosEncerrados(a)).toBe(falsos)
-      expect(await repo.falsosEncerrados(b)).toBe(0)
+      expect(await repo.falsosEncerrados(a)).toEqual({ quantidade: falsos, criadaEm: expect.any(String) })
+      expect(await repo.falsosEncerrados(b)).toBeNull()
     })
     test('reiniciar limpa só o próprio visitante e não devolve a cota', async () => {
       await aguardando(a); const doB = await aguardando(b)
@@ -102,9 +102,9 @@ export function contrato(nome: string, criar: () => Ambiente) {
       expect(await repo.consumir(a, 'caso')).toEqual({ ok: true, restante: 4 })
       await repo.reiniciar(a)
       expect(await repo.registro(a)).toEqual([])
-      expect(await repo.falsosEncerrados(a)).toBe(0)
+      expect(await repo.falsosEncerrados(a)).toBeNull()
       expect(await estado(doB, b)).toBe('aguardando')
-      expect(await repo.falsosEncerrados(b)).toBeGreaterThan(0)
+      expect((await repo.falsosEncerrados(b))!.quantidade).toBeGreaterThan(0)
       expect(await repo.consumir(a, 'caso')).toEqual({ ok: true, restante: 3 })
     })
     test('a decisão sobre o plano vale uma vez, só para o visitante, e some ao reiniciar', async () => {

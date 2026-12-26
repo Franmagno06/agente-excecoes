@@ -123,7 +123,7 @@ test('limpar falsos devolve quantos foram encerrados, e reiniciar desfaz', async
   expect(await (await limparFalsos(postar(''))).json()).toEqual({ encerrados: 1 })
   expect(await (await limparFalsos(postar(''))).json()).toEqual({ encerrados: 0 })
   expect((await reiniciar(postar(''))).status).toBe(200)
-  expect(await repo.falsosEncerrados(ANA)).toBe(0)
+  expect(await repo.falsosEncerrados(ANA)).toBeNull()
 })
 test('sem sessão, nenhuma rota responde', async () => {
   usarRepositorio([criarCaso()])

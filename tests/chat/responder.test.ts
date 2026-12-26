@@ -172,3 +172,25 @@ test('argumento inválido vira explicação para o modelo, não erro', async () 
   expect((await perguntar(modelo))!.texto).toBe('Os dados não trazem isso.')
   expect(vistas[1].msgs.at(-1)!.content).toMatch(/medida/)
 })
+test('no caso, os fatos trazem o ticket médio que a tela mostra', async () => {
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'O ticket médio está certo?', { tipo: 'caso', orderId: 'PED-1' })
+  expect(vistas[0].msgs[0].content).toMatch(/Ticket médio.*R\$.*dividido por \d+ pedido/)
+})
+test('no caso, o gráfico só aparece quando a resposta fala dele', async () => {
+  const caso = { tipo: 'caso', orderId: 'PED-1' } as const
+  expect((await perguntar(falar(consultar, 'O cliente fez 2 pedidos.').modelo, 'Quantas vezes ele comprou?', caso))!.linhas).toEqual([])
+  expect((await perguntar(falar(consultar, 'A Carga Norte tem 1 caso.').modelo, 'E as avarias?', caso))!.linhas).toHaveLength(2)
+})
+test('em atraso longo, os fatos dizem que a cobrança é a regra de até 10 dias úteis', async () => {
+  repo = usarRepositorio([criarCaso({ orderId: 'PED-9', tipo: 'rastreio_parado', dataPedido: '2026-08-07' })])
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'Por que cobrar?', { tipo: 'caso', orderId: 'PED-9' })
+  expect(vistas[0].msgs[0].content).toMatch(/Só cobrar a transportadora é a regra para até 10 dias úteis/)
+})
+test('sem IA, uma pergunta livre recebe a recusa clara, e não um total como se fosse a resposta', async () => {
+  const r = await perguntar(async () => { throw new SemCota() }, 'Quais transportadoras têm mais pedidos extraviados?')
+  expect(r!.texto).toMatch(/não consigo responder a esta pergunta/)
+  expect(r!.texto).toMatch(/perguntas prontas/)
+  expect(r!.semIA).toBe(true)
+})

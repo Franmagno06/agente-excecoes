@@ -40,8 +40,10 @@ export function Hoje({ painel }: { painel: Painel }) {
   const [recebidas, setRecebidas] = useState<Record<string, ExecucaoPublica>>({})
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [semCota, setSemCota] = useState(false)
   const trava = useRef(false)
-  const painelDoCaso = useRef<HTMLElement>(null)
+  const painelDoCaso = useRef<HTMLDivElement>(null)
+  const fila = useRef<HTMLElement>(null)
 
   // A do servidor vale, a menos que a recém-chegada seja mais nova ou uma gravação.
   const execucaoDe = (id: string): ExecucaoPublica | undefined => {
@@ -66,7 +68,9 @@ export function Hoje({ painel }: { painel: Painel }) {
       const r = await fetch('/api/investigar', { method: 'POST', body: JSON.stringify({ orderId }) })
       if (!r.ok || !r.body) {
         setAviso((await r.json()).erro)
-        return r.status === 429 ? 'sem-cota' : 'erro'
+        if (r.status !== 429) return 'erro'
+        setSemCota(true)
+        return 'sem-cota'
       }
       const restantes = r.headers.get('x-casos-restantes')
       for await (const e of lerEventos(r.body)) {
@@ -76,7 +80,8 @@ export function Hoje({ painel }: { painel: Painel }) {
           const { execucao } = e
           setRecebidas(antes => ({ ...antes, [orderId]: execucao }))
           const limite = execucao.gravada || execucao.passos.at(-1)?.titulo.startsWith('Limite')
-          resultado = limite ? 'sem-cota' : execucao.estado === 'falhou' ? 'erro' : 'feito'
+          if (limite) setSemCota(true)
+          resultado = limite ? 'sem-cota' : execucao.estado === 'falhou' ? 'erro' : execucao.estado === 'aguardando' ? 'aguardando' : 'feito'
           setAviso(limite ? 'O limite de uso da IA foi atingido.'
             : execucao.estado === 'falhou' ? `A IA não terminou a investigação.${execucao.modelo ? '' : ' Este caso não conta no seu limite de hoje.'}`
             : restantes ? `Investigação concluída. Casos ao vivo que restam hoje: ${restantes}.` : '')
@@ -106,7 +111,11 @@ export function Hoje({ painel }: { painel: Painel }) {
     }
   }
 
-  const tratarProximos = () => fazer(async () => (await tratarLote(filtrados.map(f => f.caso).filter(livre).map(c => c.orderId), investigar)).aviso)
+  const tratarProximos = () => fazer(async () => {
+    const { aviso, abrir } = await tratarLote(filtrados.map(f => f.caso).filter(livre).map(c => c.orderId), investigar)
+    if (abrir) setSelecionado(abrir)
+    return aviso
+  })
   const limparFalsos = () => fazer(async () => {
     const erro = await enviar('/api/limpar-falsos')
     router.refresh()
@@ -151,7 +160,7 @@ export function Hoje({ painel }: { painel: Painel }) {
       <p className="aviso" role="status">{aviso}</p>
 
       <div className="colunas">
-        <section className="cartao fila" aria-labelledby="titulo-fila">
+        <section className="cartao fila" ref={fila} aria-labelledby="titulo-fila">
           <div className="topo-fila">
             <h2 id="titulo-fila">Fila de hoje</h2>
             <select aria-label="Filtrar a fila" value={filtro} onChange={e => { setFiltro(e.target.value); setQuantos(PRIMEIROS) }}>
@@ -180,22 +189,25 @@ export function Hoje({ painel }: { painel: Painel }) {
           <div className="rodape-fila">
             <span>{Math.min(quantos, filtrados.length)} de {filtrados.length} casos</span>
             {quantos < filtrados.length && <button className="link" onClick={() => setQuantos(q => q + 20)}>Ver mais</button>}
-            <button className="botao" onClick={tratarProximos} disabled={ocupado || !filtrados.some(f => livre(f.caso))}>
-              {ocupado && aoVivo ? 'O agente está trabalhando…' : `Tratar os próximos ${TAMANHO_DO_LOTE}`}
+            <button className="botao" onClick={tratarProximos} disabled={ocupado || semCota || !filtrados.some(f => livre(f.caso))}>
+              {ocupado && aoVivo ? 'O agente está trabalhando…' : semCota ? 'Limite da IA atingido' : `Tratar os próximos ${TAMANHO_DO_LOTE}`}
             </button>
           </div>
         </section>
 
-        <section className="cartao caso" ref={painelDoCaso} aria-label="Caso selecionado">
+        <div className="lado" ref={painelDoCaso}>
+        <button className="voltar" onClick={() => fila.current?.scrollIntoView({ behavior: 'smooth' })}>↑ Voltar à fila</button>
+        <section className="cartao caso" aria-label="Caso selecionado">
           {atual ? (
             <Caso
               key={`${atual.orderId}-${execucaoDe(atual.orderId)?.id}`}
               caso={atual} posicao={indice + 1} execucao={execucaoDe(atual.orderId)}
-              passosAoVivo={aoVivo?.orderId === atual.orderId ? aoVivo.passos : null} ocupado={ocupado}
+              passosAoVivo={aoVivo?.orderId === atual.orderId ? aoVivo.passos : null} ocupado={ocupado} semCota={semCota}
               aoInvestigar={() => fazer(async () => { await investigar(atual.orderId) })} aoDecidir={decidir}
             />
           ) : <p>A fila está vazia.</p>}
         </section>
+        </div>
       </div>
     </>
   )

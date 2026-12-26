@@ -51,9 +51,10 @@ export function execucaoPublica(e: Execucao, agora = Date.now()): ExecucaoPublic
 
 /** Tudo o que a tela Hoje mostra para um visitante. */
 export async function montarPainel(repo: Repositorio, sessao: string, instante?: number) {
-  const [todos, registro, falsosEncerrados] = await Promise.all([
+  const [todos, registro, limpeza] = await Promise.all([
     repo.todosOsCasos(), repo.registro(sessao), repo.falsosEncerrados(sessao),
   ])
+  const falsosEncerrados = limpeza?.quantidade ?? 0
   const agora = instante ?? Date.now()
   const execucoes: Record<string, ExecucaoPublica> = {}
   for (const e of registro) {
@@ -93,7 +94,7 @@ const PERIODOS = [1, 3, 5, 10]
 
 /** Tudo o que a tela Resultado mostra. A taxa de casos resolvidos é aplicada no navegador. */
 export async function montarResultado(repo: Repositorio, sessao: string) {
-  const [casos, execucoes, decisoes] = await Promise.all([repo.todosOsCasos(), repo.registro(sessao), repo.decisoesPlanos(sessao)])
+  const [casos, execucoes, decisoes, limpeza] = await Promise.all([repo.todosOsCasos(), repo.registro(sessao), repo.decisoesPlanos(sessao), repo.falsosEncerrados(sessao)])
   const nomes = Object.fromEntries(resumirCausas(casos).focos.map(f => [f.id, f.nome])) as Partial<Record<CausaId, string>>
   const agora = Date.now()
   const publicas = execucoes.filter(e => !nemComecou(e)).map(e => execucaoPublica(e, agora))
@@ -107,6 +108,10 @@ export async function montarResultado(repo: Repositorio, sessao: string) {
         texto: e.proposta ? `${NOME_DA_ACAO[e.proposta.acao]}${e.custo ? `, ${reais(e.custo)}` : ''}` : 'Investigação sem ação',
       })),
       ...decisoes.map(d => ({ quando: d.criadaEm, assunto: nomes[d.foco] ?? 'Cálculo do prazo', estado: d.decisao, texto: 'Plano de ação' })),
+      ...(limpeza ? [{
+        quando: limpeza.criadaEm, assunto: 'Falsos atrasos', estado: 'aprovada' as const,
+        texto: `${limpeza.quantidade} ${limpeza.quantidade === 1 ? 'pedido encerrado' : 'pedidos encerrados'}, sem atraso real`,
+      }] : []),
     ].sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando)),
     mensagens: publicas.filter(e => RESOLVIDO.has(e.estado) && e.proposta?.mensagem).map(e => ({
       orderId: e.orderId, quando: e.criadaEm, texto: e.proposta!.mensagem,
