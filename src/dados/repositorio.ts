@@ -18,6 +18,8 @@ export type PlanoSalvo = Plano & { criadoEm: string }
 export type DecisaoPlano = { foco: CausaId; decisao: 'aprovada' | 'recusada'; criadaEm: string }
 export type TipoUso = 'caso' | 'pergunta'
 
+/** O dia da cota, no mesmo fuso usado pelo banco. */
+export const diaEmSaoPaulo = (ms: number) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 export const LIMITE_DIARIO: Record<TipoUso, number> = { caso: 5, pergunta: 10 }
 export const MINUTOS_ATE_LIBERAR = 6
 
@@ -49,4 +51,6 @@ export interface Repositorio {
   /** Apaga as ações do visitante. A cota do dia continua gasta. */
   reiniciar(sessao: string): Promise<void>
   consumir(sessao: string, tipo: TipoUso): Promise<{ ok: boolean; restante: number }>
+  /** Desfaz um consumir de hoje, quando a IA não respondeu. */
+  devolver(sessao: string, tipo: TipoUso): Promise<void>
 }

@@ -13,6 +13,9 @@ export function paraNumero(texto: string): number {
   return Number((milhar ? texto.replaceAll('.', '') : texto).replace(',', '.'))
 }
 
+/** Desconto, cupom ou porcentagem: promessas que o agente não pode fazer sozinho. */
+export const prometeDesconto = (texto: string) => /%|por cento|desconto|cupom|cupons/i.test(texto)
+
 /** Valores em R$ citados no texto que não vieram das consultas do agente. */
 export function valoresDesconhecidos(texto: string, permitidos: number[]): number[] {
   return [...texto.matchAll(EM_REAIS)]

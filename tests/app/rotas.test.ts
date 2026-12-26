@@ -75,6 +75,8 @@ describe('investigar', () => {
     ia.mockImplementation(async () => semCota())
     expect((await eventos(await investigar(postar({ orderId: 'A' })))).at(-1)).toMatchObject({ execucao: { gravada: true } })
     expect((await eventos(await investigar(postar({ orderId: 'B' })))).at(-1)).toMatchObject({ execucao: { estado: 'falhou', gravada: false } })
+    // Sem resposta da IA, o visitante não perde os casos do dia.
+    expect((await repo.consumir(ANA, 'caso')).restante).toBe(4)
   })
   test('fechar a página no meio não perde o caso: a investigação termina no servidor', async () => {
     const repo = usarRepositorio([criarCaso({ orderId: 'A' })])

@@ -3,7 +3,7 @@ import type { CausaId } from '@/dominio/causas'
 import type { Caso } from '@/dominio/tipos'
 import type { Proposta } from '@/politica/avaliar'
 import { filaDoVisitante } from './casos'
-import { LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type DecisaoPlano, type Execucao, type Passo, type Plano, type Repositorio } from './repositorio'
+import { diaEmSaoPaulo, LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type DecisaoPlano, type Execucao, type Passo, type Plano, type Repositorio } from './repositorio'
 
 const VIOLACAO_UNICA = '23505'
 const SEM_REFERENCIA = '23503'
@@ -128,6 +128,12 @@ export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
         p_sessao: sessao, p_tipo: tipo, p_limite: LIMITE_DIARIO[tipo],
       })) as number
       return { ok: restante >= 0, restante: Math.max(restante, 0) }
+    },
+    async devolver(sessao, tipo) {
+      const chave = { sessao, dia: diaEmSaoPaulo(Date.now()), tipo }
+      const uso = conferir(await db.from('usos').select('usado').match(chave).maybeSingle()) as { usado: number } | null
+      // Se outro pedido mudou a contagem no meio, nada é devolvido: nunca passa do limite.
+      if (uso?.usado) conferir(await db.from('usos').update({ usado: uso.usado - 1 }).match({ ...chave, usado: uso.usado }))
     },
   }
 }

@@ -132,6 +132,10 @@ export function contrato(nome: string, criar: () => Ambiente) {
       expect(r.filter(x => x.ok)).toHaveLength(5)
       expect(await repo.consumir(a, 'caso')).toEqual({ ok: false, restante: 0 })
       expect(await repo.consumir(a, 'pergunta')).toEqual({ ok: true, restante: 9 })
+      await repo.devolver(a, 'caso')
+      expect(await repo.consumir(a, 'caso')).toEqual({ ok: true, restante: 0 })
+      await repo.devolver(b, 'caso')
+      expect(await repo.consumir(b, 'pergunta')).toEqual({ ok: true, restante: 9 })
     })
   })
 }

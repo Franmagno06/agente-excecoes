@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto'
 import type { CausaId } from '@/dominio/causas'
 import type { Caso } from '@/dominio/tipos'
 import { filaDoVisitante } from './casos'
-import { LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type DecisaoPlano, type Execucao, type PlanoSalvo, type Repositorio } from './repositorio'
+import { diaEmSaoPaulo, LIMITE_DIARIO, MINUTOS_ATE_LIBERAR, type DecisaoPlano, type Execucao, type PlanoSalvo, type Repositorio } from './repositorio'
 
-const diaEmSaoPaulo = (ms: number) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 const LIVRE = new Set(['recusada', 'falhou'])
 
 /** Usada nos testes e quando o projeto roda sem banco. */
@@ -83,6 +82,11 @@ export function criarMemoria(casos: Caso[], agora: () => number = Date.now): Rep
       if (usado >= LIMITE_DIARIO[tipo]) return { ok: false, restante: 0 }
       usos.set(chave, usado + 1)
       return { ok: true, restante: LIMITE_DIARIO[tipo] - usado - 1 }
+    },
+    async devolver(sessao, tipo) {
+      const chave = `${sessao}|${diaEmSaoPaulo(agora())}|${tipo}`
+      const usado = usos.get(chave)
+      if (usado) usos.set(chave, usado - 1)
     },
   }
 }

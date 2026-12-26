@@ -138,6 +138,10 @@ describe('valores em R$', () => {
     expect((await rodar(criarCaso(), [custos(), agir('reenviar', { motivo: 'Reenviar custa R$ 40,00.' })])).final.estado).toBe('executada')
     expect((await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: 'O reenvio nos custa R$ 40,00.' })])).final.estado).toBe('aguardando')
   })
+  test.each(['Ganhe 20% de desconto na próxima compra.', 'Você terá dez por cento de volta.', 'Enviamos um cupom para você.'])(
+    'promessa comercial segura a ação para uma pessoa: %s', async mensagem => {
+      expect((await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem })])).final.estado).toBe('aguardando')
+    })
   test('o valor do próprio pedido pode ir na mensagem', async () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: 'Seu pedido de R$ 100,00 será reenviado.' })])
     expect(final.estado).toBe('executada')

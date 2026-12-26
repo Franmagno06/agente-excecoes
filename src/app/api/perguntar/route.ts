@@ -21,7 +21,7 @@ const Pergunta = z.object({
 export const POST = rota(Pergunta, async (repo, sessao, { pergunta, anterior, contexto }) => {
   const { ok } = await repo.consumir(sessao, 'pergunta')
   // Sem cota do visitante, o chat ainda mostra os dados, sem chamar a IA.
-  const modelo = ok ? criarModelo(MODELOS_CHAT, { esperaMaxima: 15 }) : async () => { throw new SemCota(`Você já usou as ${LIMITE_DIARIO.pergunta} perguntas com IA de hoje.`) }
+  const modelo = ok ? criarModelo(MODELOS_CHAT, { esperaMaxima: 15, prazo: 45 }) : async () => { throw new SemCota(`Você já usou as ${LIMITE_DIARIO.pergunta} perguntas com IA de hoje.`) }
   const resposta = await responder(pergunta, contexto, { modelo, repo, sessao }, anterior)
   return resposta ? Response.json(resposta) : recusar(404, 'Este pedido não está na fila de hoje.')
 })

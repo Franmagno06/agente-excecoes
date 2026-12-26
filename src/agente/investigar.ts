@@ -3,7 +3,7 @@ import type { EstadoFinal, Passo, Repositorio } from '@/dados/repositorio'
 import { DATA_REFERENCIA, DIAS_PARA_REPOR_PEDIDO_PARADO } from '@/dominio/config'
 import type { Caso } from '@/dominio/tipos'
 import { ACOES, avaliar, NOME_DA_ACAO, REPOR, type Proposta } from '@/politica/avaliar'
-import { valoresDesconhecidos } from '@/politica/valores'
+import { prometeDesconto, valoresDesconhecidos } from '@/politica/valores'
 import { CONSULTAS, executarConsulta } from './ferramentas'
 import { SemCota, type Ferramenta, type MensagemModelo, type Modelo } from './groq'
 
@@ -168,7 +168,8 @@ export async function* investigar(
     }
     // Na mensagem só cabe o valor do pedido; custos e risco são internos.
     const suspeito = valoresDesconhecidos(proposta.motivo, valores).length > 0 || valoresDesconhecidos(proposta.mensagem, [caso.valor]).length > 0
-    if (suspeito) yield await anotar('aviso', 'Valor em R$ para conferir', 'O texto cita um valor que não veio das consultas ou é interno. Uma pessoa precisa revisar antes do envio.')
+      || prometeDesconto(proposta.mensagem)
+    if (suspeito) yield await anotar('aviso', 'Texto para conferir', 'O texto cita um valor que não veio das consultas ou é interno, ou promete desconto. Uma pessoa precisa revisar antes do envio.')
 
     if (tipo === 'aprovar' || suspeito) {
       yield await anotar('politica', 'Precisa de aprovação', tipo === 'aprovar' ? razao : 'O texto precisa de revisão.')

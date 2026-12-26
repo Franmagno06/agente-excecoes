@@ -63,6 +63,30 @@ test.each([['erro 500', { status: 500 }], ['falha de rede', new Error('rede')]] 
     expect((await preparar(falha, ok()).modelo(msgs, [])).modelo).toBe('principal')
     expect((await preparar(falha, falha, ok()).modelo(msgs, [])).modelo).toBe('reserva')
   })
+test.each([[404, 'model_not_found'], [400, 'model_decommissioned']])('modelo retirado (%i) passa direto para a reserva', async (status, code) => {
+  const { modelo, usados } = preparar({ status, corpo: { error: { code } } }, ok())
+  expect((await modelo(msgs, [])).modelo).toBe('reserva')
+  expect(usados()).toEqual(['principal', 'reserva'])
+})
+test('espera de zero segundos não vira repetição sem fim', async () => {
+  const { modelo, usados } = preparar(...Array(500).fill(limite(0)))
+  const r = modelo(msgs, []).catch(e => e)
+  await vi.advanceTimersByTimeAsync(130_000)
+  expect(await r).toBeInstanceOf(SemCota)
+  expect(usados().length).toBeLessThan(70)
+})
+test('com prazo total, a IA travada desiste a tempo e ainda tenta a reserva', async () => {
+  vi.useRealTimers()
+  const usados: unknown[] = []
+  const travado = (_u: unknown, init?: RequestInit) => new Promise<Response>((_, falhar) => {
+    usados.push(JSON.parse(String(init?.body)).model)
+    init!.signal!.addEventListener('abort', () => falhar(init!.signal!.reason))
+  })
+  const inicio = Date.now()
+  await expect(criarModelo(['principal', 'reserva'], { fetch: travado as typeof fetch, prazo: 0.4 })(msgs, [])).rejects.toThrow('indisponível')
+  expect(Date.now() - inicio).toBeLessThan(1000)
+  expect(usados).toContain('reserva')
+})
 test('ferramenta malformada pelo modelo vira resposta vazia, não erro', async () => {
   const { modelo } = preparar({ status: 400, corpo: { error: { code: 'tool_use_failed' } } })
   expect((await modelo(msgs, [ferramenta])).mensagem).toEqual({ role: 'assistant', content: '' })

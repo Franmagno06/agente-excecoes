@@ -17,9 +17,14 @@ export class SemCota extends Error {
 const ENDERECO = 'https://api.groq.com/openai/v1/chat/completions'
 const dormir = (segundos: number) => new Promise(r => setTimeout(r, segundos * 1000))
 
-/** Tenta os modelos em ordem. Espera limites curtos (até esperaMaxima segundos por chamada) antes de trocar. */
-export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; esperaMaxima?: number } = {}): Modelo {
+/**
+ * Tenta os modelos em ordem. Espera limites curtos (até esperaMaxima segundos por chamada) antes de trocar.
+ * prazo: segundos que todas as chamadas deste modelo têm, somadas, para caber no tempo da rota.
+ */
+export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; esperaMaxima?: number; prazo?: number } = {}): Modelo {
   const buscar = opcoes.fetch ?? fetch
+  const fim = Date.now() + (opcoes.prazo ?? Infinity) * 1000
+  const resta = () => Math.max(0, fim - Date.now())
   return async (msgs, ferramentas, obrigatoria) => {
     const chave = process.env.GROQ_API_KEY
     if (!chave) throw new Error('Defina GROQ_API_KEY no .env.local.')
@@ -44,12 +49,13 @@ export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; e
               })),
             }),
           }),
-          signal: AbortSignal.timeout(60_000),
+          // Metade do que resta: uma chamada travada nunca consome o tempo da próxima.
+          signal: AbortSignal.timeout(Math.floor(Math.min(60_000, resta() / 2))),
         }).catch(() => null)
 
         if (res?.status === 429) {
-          const espera = Number(res.headers.get('retry-after') ?? Infinity)
-          if (!(espera <= esperaRestante)) break
+          const espera = Math.max(1, Number(res.headers.get('retry-after') ?? Infinity))
+          if (!(espera <= Math.min(esperaRestante, resta() / 1000))) break
           esperaRestante -= espera
           await dormir(espera)
           continue
@@ -62,6 +68,10 @@ export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; e
         const corpo = await res.json().catch(() => null)
         if (corpo?.error?.code === 'tool_use_failed')
           return { mensagem: { role: 'assistant', content: '' }, modelo, tokens: 0 }
+        if (res.status === 404 || corpo?.error?.code === 'model_decommissioned') {
+          soFaltouCota = false
+          break
+        }
         if (!res.ok) throw new Error(`A IA recusou o pedido (código ${res.status}).`)
 
         const m = corpo?.choices?.[0]?.message
