@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "carregar": "node --env-file=.env.local --import tsx scripts/carregar.ts",
+    "test:banco": "node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/dados/supabase.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

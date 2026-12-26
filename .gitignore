@@ -43,8 +43,7 @@ next-env.d.ts
 # dados do desafio e documentos de trabalho: nunca entram no Git
 *.csv
 *.pdf
-dados*/
-!src/dados/
+/dados*/
 docs/
 gravacoes/
 .superpowers/
