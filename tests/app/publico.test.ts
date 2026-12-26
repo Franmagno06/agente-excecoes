@@ -12,6 +12,23 @@ test('o motivo diz por que o caso está na fila', () => {
   expect(paraPublico(criarCaso({ dataPedido: '2026-09-04' })).motivo).toMatch(/^\d+ dias úteis de atraso, cliente de alto valor$/)
   expect(paraPublico(criarCaso({ dataPedido: '2026-09-29' }, 100)).motivo).toMatch(/^Pedido de R\$\s100,00$/)
 })
+test('a conta do risco se explica: ticket médio, pedidos e recompra', () => {
+  const c = criarCaso({}, 2030.31)
+  const p = paraPublico(c)
+  expect(p.ticketMedio).toBe(Math.round((2030.31 / c.cliente.nPedidos) * 100) / 100)
+  expect(p.nPedidos).toBe(c.cliente.nPedidos)
+  expect(p.perdaRecompra * p.ticketMedio).toBeCloseTo(p.riscoRecompra, 1)
+})
+test('a chance de cancelar vem com a faixa de atraso, ou com o motivo de não contar', () => {
+  const motivo = (diasAtraso: number, p = {}) => paraPublico({ ...criarCaso(p), diasAtraso }).motivoCancelamento
+  expect(motivo(1)).toBe('atraso de 1 a 2 dias úteis')
+  expect(motivo(5)).toBe('atraso de 3 a 5 dias úteis')
+  expect(motivo(10)).toBe('atraso de 6 a 10 dias úteis')
+  expect(motivo(11)).toBe('atraso de mais de 10 dias úteis')
+  expect(motivo(0)).toBe('o prazo ainda não venceu')
+  expect(motivo(12, { tipo: 'endereco_divergente' })).toBe('não se aplica a este tipo de problema')
+  expect(motivo(12, { tipo: 'atraso_entrega', dataEntrega: '2026-09-29' })).toBe('o pedido já foi entregue')
+})
 test('os números contam a fila, os falsos e o que espera decisão', async () => {
   const falso = criarCaso({ orderId: 'F', tipo: 'atraso_entrega', dataEntrega: '2026-09-08' })
   const [a, b] = [criarCaso({ orderId: 'A' }), criarCaso({ orderId: 'B', customerId: 'CLI-2' })]

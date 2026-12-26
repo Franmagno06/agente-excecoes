@@ -1,6 +1,6 @@
 import { CASOS_POR_DIA, PERDA_RECOMPRA, RECEITA_ALTO_VALOR } from '@/dominio/config'
 import { comparar, filaPorRisco, riscoTotal } from '@/dominio/fila'
-import { chanceCancelar } from '@/dominio/risco'
+import { chanceCancelar, motivoCancelamento } from '@/dominio/risco'
 import type { Caso } from '@/dominio/tipos'
 import { reais } from '@/politica/valores'
 import { MINUTOS_ATE_LIBERAR, type Estado, type Execucao, type Passo, type Repositorio } from './repositorio'
@@ -13,7 +13,7 @@ export type Painel = Awaited<ReturnType<typeof montarPainel>>
 
 const RESOLVIDO = new Set<Estado>(['executada', 'aprovada'])
 
-/** Lista fechada de campos: o ID e a receita do cliente nunca chegam ao navegador. */
+/** Lista fechada de campos: o ID e a receita total do cliente não vão para o navegador. O ticket médio vai, para explicar o risco. */
 export function paraPublico(c: Caso) {
   const altoValor = c.cliente.receita > RECEITA_ALTO_VALOR
   const motivos = [
@@ -25,6 +25,9 @@ export function paraPublico(c: Caso) {
     transportadora: c.transportadora, uf: c.uf, diasAtraso: c.diasAtraso, foco: c.foco,
     risco: c.risco, riscoCancelamento: c.riscoCancelamento, riscoRecompra: c.riscoRecompra,
     chanceCancelar: c.riscoCancelamento ? chanceCancelar(c.diasAtraso) : 0,
+    motivoCancelamento: motivoCancelamento(c),
+    altoValor, nPedidos: c.cliente.nPedidos,
+    ticketMedio: Math.round((c.cliente.receita / c.cliente.nPedidos) * 100) / 100,
     perdaRecompra: altoValor ? PERDA_RECOMPRA.altoValor : PERDA_RECOMPRA.comum,
     motivo: motivos[0].toUpperCase() + motivos.slice(1),
   }

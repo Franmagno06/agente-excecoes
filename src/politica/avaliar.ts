@@ -32,7 +32,10 @@ export function avaliar(caso: Caso, { acao, trocarLote }: Proposta): Veredito {
   if (acao === 'encaminhar') return { tipo: 'aprovar', custo: 0, razao: 'O caso precisa da análise de uma pessoa.' }
   if (caso.tipo === 'ruptura_pos_venda' && acao === 'reenviar') return recusar('Não há estoque para reenviar.')
   if (!ACEITAS[caso.tipo].includes(acao)) return recusar('Esta ação não resolve este tipo de exceção.')
-  if (!REPOR.includes(acao)) return { tipo: 'executar', custo: 0, razao: 'Ação sem custo e reversível.' }
+  if (!REPOR.includes(acao)) return {
+    tipo: 'executar', custo: 0,
+    razao: `Só ${acao === 'pedir_dado_cliente' ? 'pede um dado ao cliente' : 'cobra a transportadora'}: não gasta dinheiro nem altera o pedido.`,
+  }
 
   const parado = caso.tipo === 'atraso_entrega' || caso.tipo === 'rastreio_parado'
   if (parado && caso.dataEntrega) return recusar('O pedido já foi entregue.')

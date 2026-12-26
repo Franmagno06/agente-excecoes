@@ -64,10 +64,10 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, aoInvesti
       </dl>
       <div className="conta">
         <strong>Por que está em {posicao}º lugar</strong>
-        {caso.riscoCancelamento > 0 && (
-          <p><span>Chance de cancelar: {reais(caso.valor)} × {porcento(caso.chanceCancelar)}</span><span>{reais(caso.riscoCancelamento)}</span></p>
-        )}
-        <p><span>Cliente não voltar: {porcento(caso.perdaRecompra)} da compra média dele</span><span>{reais(caso.riscoRecompra)}</span></p>
+        <p><span>Cancelar este pedido{caso.riscoCancelamento > 0 && `: ${porcento(caso.chanceCancelar)} × ${reais(caso.valor)} (valor do pedido)`}</span><span>{reais(caso.riscoCancelamento)}</span></p>
+        <small>{caso.riscoCancelamento > 0 ? `${porcento(caso.chanceCancelar)} é a chance de cancelar com ${caso.motivoCancelamento}.` : `Não entra na conta: ${caso.motivoCancelamento}.`}</small>
+        <p><span>Cliente não voltar: {porcento(caso.perdaRecompra)} × {reais(caso.ticketMedio)} (ticket médio)</span><span>{reais(caso.riscoRecompra)}</span></p>
+        <small>Cliente {caso.altoValor ? 'de alto valor' : 'comum'}, {caso.nPedidos} {caso.nPedidos === 1 ? 'pedido' : 'pedidos'}: {porcento(caso.perdaRecompra * 2)} de chance de voltar a comprar. Um problema mal resolvido tira metade dela.</small>
         <p className="total"><span>Total em risco</span><span>{reais(caso.risco)}</span></p>
       </div>
 

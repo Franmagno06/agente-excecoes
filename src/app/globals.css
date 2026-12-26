@@ -86,6 +86,7 @@ p.aviso:empty { display: none; }
 .conta p { display: flex; justify-content: space-between; gap: 12px; }
 .conta p:not(.total) span:first-child { color: var(--suave); }
 .conta p span:last-child { white-space: nowrap; }
+.conta small { margin: -4px 0 4px; font-size: 13px; line-height: 18px; color: var(--suave); }
 .total { font-weight: 600; }
 .passos { display: grid; gap: 10px; }
 .passos li { display: grid; grid-template-columns: 88px 1fr; }

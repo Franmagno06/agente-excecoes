@@ -7,12 +7,23 @@ const EXIGE_REPOSICAO = new Set<TipoExcecao>([
   'extravio', 'avaria_transporte', 'vazamento_produto', 'item_faltante', 'falha_personalizacao',
 ])
 
-export function chanceCancelar(dias: number): number {
-  if (dias <= 0) return 0
-  if (dias <= 2) return 0.04
-  if (dias <= 5) return 0.1
-  if (dias <= 10) return 0.22
-  return 0.4
+// Tabela da empresa: dias úteis de atraso e chance de o cliente cancelar.
+const FAIXAS = [
+  { ate: 0, chance: 0, texto: 'o prazo ainda não venceu' },
+  { ate: 2, chance: 0.04, texto: 'atraso de 1 a 2 dias úteis' },
+  { ate: 5, chance: 0.1, texto: 'atraso de 3 a 5 dias úteis' },
+  { ate: 10, chance: 0.22, texto: 'atraso de 6 a 10 dias úteis' },
+  { ate: Infinity, chance: 0.4, texto: 'atraso de mais de 10 dias úteis' },
+]
+const faixa = (dias: number) => FAIXAS.find(f => dias <= f.ate)!
+
+export const chanceCancelar = (dias: number): number => faixa(dias).chance
+
+/** De onde vem a chance de cancelar, ou por que ela não conta neste caso. */
+export function motivoCancelamento({ tipo, dataEntrega, diasAtraso }: Pick<Caso, 'tipo' | 'dataEntrega' | 'diasAtraso'>): string {
+  if (!PODE_CANCELAR.has(tipo)) return 'não se aplica a este tipo de problema'
+  if (dataEntrega) return 'o pedido já foi entregue'
+  return faixa(diasAtraso).texto
 }
 
 export function calcularCaso(p: Pedido, c: Cliente, t: Transporte): Caso {
