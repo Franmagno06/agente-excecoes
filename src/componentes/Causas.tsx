@@ -20,13 +20,14 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
   const focos = causas.filter(c => c.id !== 'prazo')
   const nosFocos = focos.reduce((s, f) => s + f.casos, 0)
   const maior = Math.max(...focos.map(f => f.casos), 1)
+  const maisCaro = focos.toSorted((a, b) => b.risco - a.risco)[0]
 
   function abrir(id: typeof escolhida) {
     setEscolhida(id)
     setAviso('')
     if (window.matchMedia('(max-width: 900px)').matches) detalhe.current?.scrollIntoView({ behavior: 'smooth' })
   }
-  async function decidir(decisao: 'aprovada' | 'recusada') {
+  async function decidir(decisao: 'aprovada' | 'recusada' | 'desfazer') {
     setOcupado(true)
     const erro = await enviar('/api/plano', { foco: causa.id, decisao })
     setAviso(erro ?? '')
@@ -39,7 +40,8 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
       <div className="abertura">
         <div>
           <h1>O que está causando as exceções?</h1>
-          <p>Cinco focos concentram {inteiro(nosFocos)} dos {inteiro(total)} casos. Tratar um por um não resolve a origem.</p>
+          <p>Cinco focos concentram {inteiro(nosFocos)} dos {inteiro(total)} casos. {maisCaro && <>O que mais pode custar é <strong>{maisCaro.nome}</strong>: {inteiro(maisCaro.casos)} casos e {mil(maisCaro.risco)} em risco.</>}</p>
+          <p>Foco é onde o mesmo problema se repete: uma rota, um turno, uma máquina ou um lote. Em risco é o que a loja pode perder se os clientes cancelarem ou não comprarem de novo.</p>
         </div>
       </div>
 
@@ -48,7 +50,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
         <div className="faixa" aria-hidden="true"><span style={{ flexGrow: processo.casos }} /><span style={{ flexGrow: casoACaso.casos }} /></div>
         <dl>
           <div><dt><i className="cor-azul" />Mudar o processo</dt><dd><strong>{inteiro(processo.casos)} casos, {mil(processo.risco)} em risco</strong></dd><dd>{inteiro(nosFocos)} dos cinco focos e {prazo.foraDosFocos} falsos atrasos fora deles</dd></div>
-          <div><dt><i className="cor-cinza" />Caso a caso</dt><dd><strong>{inteiro(casoACaso.casos)} casos, {mil(casoACaso.risco)} em risco</strong></dd><dd>Sem origem em comum: é a fila da tela Hoje</dd></div>
+          <div><dt><i className="cor-cinza" />Caso a caso</dt><dd><strong>{inteiro(casoACaso.casos)} casos, {mil(casoACaso.risco)} em risco</strong></dd><dd>Sem origem em comum: cada pedido se resolve sozinho, na tela Hoje</dd></div>
         </dl>
       </section>
 
@@ -60,7 +62,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
               <li key={f.id}>
                 <button className="foco" aria-current={f.id === escolhida} onClick={() => abrir(f.id)}>
                   <strong>{f.nome}</strong><strong>{inteiro(f.casos)} casos</strong>
-                  <small>{porcento(f.casos / f.universo)} {f.grupo}</small>
+                  <small>{porcento(f.casos / f.universo)} {f.grupo}. {mil(f.risco)} em risco</small>
                   {f.decisao && <span className={`etiqueta ${f.decisao === 'aprovada' ? 'verde' : 'neutra'}`}>{f.decisao === 'aprovada' ? 'Plano aprovado' : 'Plano recusado'}</span>}
                   <span className="medidor"><span style={{ width: `${(f.casos / maior) * 100}%` }} /></span>
                 </button>
@@ -104,7 +106,9 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
                 </div>}
                 {aviso && <p className="aviso">{aviso}</p>}
               </div>
-              {!causa.decisao && (
+              {causa.decisao ? (
+                <div className="acoes"><button className="botao" disabled={ocupado} onClick={() => decidir('desfazer')}>Desfazer decisão</button></div>
+              ) : (
                 <div className="acoes">
                   <button className="botao principal" disabled={ocupado} onClick={() => decidir('aprovada')}>Aprovar plano</button>
                   <button className="botao" disabled={ocupado} onClick={() => decidir('recusada')}>Recusar</button>
@@ -114,7 +118,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
           ) : <p className="ajuda">O agente ainda não escreveu o plano desta causa.</p>}
         </section>
       </div>
-      <p className="nota">A base só tem pedidos com problema. Os focos mostram concentração, não prova de causa. Um cliente com casos dos dois lados conta uma vez no dinheiro em risco, do lado do processo.</p>
+      <p className="nota">Os totais são da fila inteira e não mudam com o que você trata na tela Hoje. A base só tem pedidos com problema. Os focos mostram concentração, não prova de causa. Um cliente com casos dos dois lados conta uma vez no dinheiro em risco, do lado do processo.</p>
     </>
   )
 }

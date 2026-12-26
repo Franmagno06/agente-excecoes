@@ -53,7 +53,7 @@ export function Risco({ caso, posicao }: { caso: CasoPublico; posicao: number })
         <ul>
           <li><strong>Ticket médio</strong> é quanto este cliente gasta, em média, por pedido: o total já comprado dividido por {caso.nPedidos} {caso.nPedidos === 1 ? 'pedido' : 'pedidos'}.</li>
           <li><strong>Em risco</strong> é uma perda média esperada, não uma perda certa. Serve para comparar casos e decidir a ordem.</li>
-          <li><strong>De onde vem:</strong> as porcentagens são parâmetros da empresa. Contar só uma compra futura por cliente é escolha deste projeto, para não exagerar.</li>
+          <li><strong>De onde vem:</strong> as porcentagens e o corte pela metade são parâmetros da empresa. Contar só uma compra futura por cliente é escolha deste projeto, para não exagerar.</li>
         </ul>
       </details>
     </div>

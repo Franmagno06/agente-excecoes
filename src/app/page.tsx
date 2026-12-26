@@ -18,8 +18,8 @@ export default function Inicio() {
     <>
       <section className="capa">
         <div className="capa-texto">
-          <h1>Comece pelos pedidos que mais podem custar</h1>
-          <p>O Destrava é um agente de IA para pedidos com problema. Ele põe os mais arriscados na frente, investiga cada um e resolve. O que é caro espera a sua aprovação.</p>
+          <h1>Comece pelos pedidos em que a loja pode perder mais</h1>
+          <p>O Destrava é um agente de IA para pedidos com problema. Ele põe na frente os que têm maior risco de perda de dinheiro, investiga cada um e resolve. O que custa caro espera a sua aprovação.</p>
           <Link href="/hoje" className="botao destaque">Abrir a fila de hoje</Link>
         </div>
         <Suspense fallback={<div className="mapa-espera" role="status">Desenhando a fila…</div>}><Mapa /></Suspense>
@@ -43,7 +43,7 @@ export default function Inicio() {
         <div>
           <h3>O agente resolve sozinho</h3>
           <ul>
-            <li>Cobrar a transportadora</li>
+            <li>Cobrar da transportadora uma posição sobre a entrega</li>
             <li>Pedir um dado que falta ao cliente</li>
             <li>Reenviar um pedido que custa até R$ {TETO_REENVIO_SEM_APROVACAO}</li>
           </ul>
@@ -69,6 +69,7 @@ export default function Inicio() {
 
       <section aria-labelledby="titulo-escolhas">
         <h2 id="titulo-escolhas">O que foi escolha deste projeto</h2>
+        <p className="ajuda"><strong>Risco</strong> é o dinheiro que a loja pode perder se o cliente cancelar o pedido ou não comprar de novo. Para ver a conta de um pedido, abra-o na tela <Link href="/hoje">Hoje</Link> e toque em “Entenda estas porcentagens”.</p>
         <p className="ajuda">As porcentagens de cancelamento e de recompra vêm da empresa. Estes pontos os dados não respondem, e cada um pode mudar.</p>
         <dl className="escolhas">
           <div><dt>Limite de R$ {TETO_REENVIO_SEM_APROVACAO} por reenvio</dt><dd>Até esse valor o agente age sozinho.<Suspense fallback={null}><Teto /></Suspense></dd></div>
@@ -102,7 +103,7 @@ async function Mapa() {
         <path d={tracos(marcas, '1', porDia)} className="arriscado" />
       </svg>
       <figcaption>
-        Cada quadrado é um dos {inteiro(marcas.length)} pedidos, na ordem em que chegou. Os {porDia} amarelos são os de maior risco, e o time trata {porDia} por dia.
+        Cada quadrado é um dos {inteiro(marcas.length)} pedidos, na ordem em que chegou. Os {porDia} amarelos são os de maior risco de perda, e o time trata {porDia} por dia.
         Pela ordem de chegada, o primeiro dia fica nas linhas separadas no topo: só {entrePrimeiros} amarelos e {mil(chegada)} em risco. Pelo Destrava, todos eles e {mil(risco)}.
       </figcaption>
     </figure>
@@ -110,5 +111,5 @@ async function Mapa() {
 }
 
 async function Teto() {
-  return ` Cobre ${porcento((await montarAbertura(repositorio())).dentroDoTeto)} dos reenvios possíveis.`
+  return ` Cobre ${porcento((await montarAbertura(repositorio())).dentroDoTeto)} dos casos que podem precisar de reenvio.`
 }

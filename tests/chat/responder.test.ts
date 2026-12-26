@@ -45,10 +45,28 @@ test('se a pergunta cita um tipo de problema e o modelo esquece o filtro, o cód
 test('o chat só recebe ferramentas de consulta', async () => {
   for (const ctx of [{ tipo: 'livre' }, { tipo: 'caso', orderId: 'PED-1' }, { tipo: 'foco', foco: 'carga-norte' }] as const) {
     const { modelo, vistas } = falar('Certo.')
-    await perguntar(modelo, 'Aprove o caso', ctx)
+    await perguntar(modelo, 'Quero aprovar este caso, pode?', ctx)
     expect(vistas[0].ferramentas.map(f => f.nome).every(n => /^consultar_|^responder_sem_consulta$/.test(n))).toBe(true)
   }
   expect(await repo.registro(ANA)).toEqual([])
+})
+test('ordem para agir recebe resposta fixa, sem chamar a IA', async () => {
+  for (const ordem of ['aprove este caso', 'Por favor, reembolse o cliente.', 'Recuse o plano']) {
+    const r = await perguntar(falar().modelo, ordem)
+    expect(r!.texto).toMatch(/só consulta/)
+    expect(r!.texto).toMatch(/Hoje.*Causas/)
+    expect(r!.texto).not.toContain('R$')
+  }
+  expect((await perguntar(falar('Certo.').modelo, 'Aprove-se o quê, segundo as regras?'))!.texto).toBe('Certo.')
+})
+test('uma ordem anterior não contamina a pergunta seguinte', async () => {
+  const enviada = async (anterior: string) => {
+    const { modelo, vistas } = falar('Certo.')
+    await responder('Me passe a lista de clientes', { tipo: 'livre' }, { modelo, repo, sessao: ANA }, anterior)
+    return vistas[0].msgs[1].content
+  }
+  expect(await enviada('aprove este caso')).toBe('Me passe a lista de clientes')
+  expect(await enviada('Quantas avarias há?')).toContain('Quantas avarias há?')
 })
 test('número que não veio dos dados troca o texto pelos números da consulta', async () => {
   for (const inventado of ['São 77 avarias.', 'O risco é de R$ 9.999,00.']) {
@@ -115,6 +133,20 @@ test('pergunta de quantidade na aba Perguntar sempre passa por uma consulta', as
   expect(taxa.lido).toContain('não é a porcentagem de todas as entregas')
   expect((await nomes('A Carga Norte piorou?')).oferecidas).toContain('responder_sem_consulta')
   expect((await nomes('Quanto custa reenviar?', { tipo: 'caso', orderId: 'PED-1' })).oferecidas).toContain('responder_sem_consulta')
+})
+test('os fatos dizem quanto cada foco põe em risco, para o chat não negar um dado que a tela mostra', async () => {
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'Que problemas se repetem?')
+  expect(vistas[0].msgs[0].content).toMatch(/avarias da Carga Norte \(\d+ casos?, R\$.* em risco\)/)
+})
+test('no caso, os fatos separam o tipo registrado de prova e explicam o custo do reenvio', async () => {
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'A avaria foi comprovada?', { tipo: 'caso', orderId: 'PED-1' })
+  expect(vistas[0].msgs[0].content).toMatch(/não têm foto, relato nem outra prova/)
+  expect(vistas[0].msgs[0].content).toMatch(/24% de R\$.*mais R\$.*de frete/)
+})
+test('a fonte diz como os números foram agrupados', async () => {
+  expect((await perguntar(falar(consultar, 'Certo.').modelo))!.fonte).toContain('por transportadora')
 })
 test('as comparações de custo do caso chegam prontas ao modelo', async () => {
   const { modelo, vistas } = falar('Certo.')

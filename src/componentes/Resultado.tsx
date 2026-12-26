@@ -49,7 +49,7 @@ export function Resultado({ painel: { risco, reposicao, periodos, registro, mens
           <label htmlFor="taxa">De cada 100 casos tratados, quantos terminam bem?</label>
           <input id="taxa" type="range" min={10} max={90} step={5} value={Math.round(taxa * 100)} aria-valuetext={porcento(taxa)} onChange={e => setTaxa(Number(e.target.value) / 100)} />
           <output htmlFor="taxa">{porcento(taxa)}</output>
-          <p className="ajuda">Os dados da empresa não trazem esse número: 50% é uma escolha deste projeto. Vale igual para as duas formas de atender, então a vantagem de tratar por risco não depende dela.</p>
+          <p className="ajuda">Os dados da empresa não trazem esse número: 50% é uma escolha deste projeto. Vale igual para as duas formas de atender: mudar a taxa muda os valores em reais, mas não quantas vezes um lado protege mais que o outro.</p>
         </section>
       </div>
 
@@ -69,7 +69,7 @@ export function Resultado({ painel: { risco, reposicao, periodos, registro, mens
 
       <section className="cartao caso" aria-labelledby="titulo-saida">
         <h2 id="titulo-saida">Caixa de saída <span className="etiqueta ambar">Simulação</span></h2>
-        <p className="ajuda">Nenhuma mensagem é enviada de verdade.</p>
+        <p className="ajuda">Nenhuma mensagem é enviada de verdade.{!mensagens.length && ' Está vazia porque nenhum caso foi resolvido ainda. As mensagens para clientes e transportadoras aparecem aqui; decisões sobre planos ficam no quadro acima.'}</p>
         {mensagens.map(m => (
           <article key={`${m.orderId}-${m.quando}`}>
             <h3>{m.para} · {m.orderId}</h3>
@@ -77,7 +77,7 @@ export function Resultado({ painel: { risco, reposicao, periodos, registro, mens
           </article>
         ))}
       </section>
-      <p className="nota">Retrato de 30/09/2026. Não inclui atrasos que pioram nem casos novos. O custo de repor produtos aparece à parte: priorizar melhor não o evita, corrigir a causa sim.</p>
+      <p className="nota">Retrato de 30/09/2026, com a fila inteira: não muda com o que você trata na tela Hoje. Não inclui atrasos que pioram nem casos novos. O custo de repor produtos aparece à parte: priorizar melhor não o evita, corrigir a causa sim.</p>
     </>
   )
 }

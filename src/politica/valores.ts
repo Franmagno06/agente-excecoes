@@ -1,4 +1,9 @@
+import { CMV } from '@/dominio/config'
+
 export const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+/** De onde vem o custo de um reenvio, em palavras. */
+export const contaDoReenvio = (valor: number, custo: number) =>
+  `${Math.round(CMV * 100)}% de ${reais(valor)}, o custo médio do produto, mais ${reais(custo - CMV * valor)} de frete`
 
 const NUMERO = String.raw`\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?(?!\d)`
 const EM_REAIS = new RegExp(String.raw`R\$\s*(${NUMERO})|(${NUMERO})\s*reais`, 'gi')

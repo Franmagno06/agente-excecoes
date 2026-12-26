@@ -25,8 +25,8 @@ function conferir<T>({ data, error }: Resultado<T>): T {
 }
 
 /** Usa a chave secreta: só pode ser criado no servidor. */
-export const criarCliente = (url: string, chave: string) =>
-  createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } })
+export const criarCliente = (url: string, chave: string, buscar?: typeof fetch) =>
+  createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: buscar } })
 
 export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
   let casos: Promise<Caso[]> | null = null
@@ -39,8 +39,8 @@ export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
       if (linhas.length < PAGINA) return todos
     }
   }
-  // Os casos não mudam: lê uma vez por processo e tenta de novo se a leitura falhar.
-  const todosOsCasos = () => (casos ??= lerCasos().catch(e => { casos = null; throw e }))
+  // Os casos não mudam: lê uma vez por processo. A biblioteca não repete uma resposta que cai no meio, então repetimos aqui.
+  const todosOsCasos = () => (casos ??= lerCasos().catch(lerCasos).catch(e => { casos = null; throw e }))
 
   return {
     todosOsCasos,
@@ -105,6 +105,9 @@ export function criarRepositorioSupabase(db: SupabaseClient): Repositorio {
       if (error?.code === VIOLACAO_UNICA || error?.code === SEM_REFERENCIA) return false
       conferir({ data: null, error })
       return true
+    },
+    async desfazerPlano(sessao, foco) {
+      conferir(await db.from('decisoes_plano').delete().eq('sessao', sessao).eq('foco', foco))
     },
     async reiniciar(sessao) {
       conferir(await db.from('decisoes_plano').delete().eq('sessao', sessao))

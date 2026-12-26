@@ -45,6 +45,7 @@ export interface Repositorio {
   decisoesPlanos(sessao: string): Promise<DecisaoPlano[]>
   /** false se o plano não existe ou se este visitante já decidiu. */
   decidirPlano(sessao: string, foco: CausaId, decisao: DecisaoPlano['decisao']): Promise<boolean>
+  desfazerPlano(sessao: string, foco: CausaId): Promise<void>
   /** Apaga as ações do visitante. A cota do dia continua gasta. */
   reiniciar(sessao: string): Promise<void>
   consumir(sessao: string, tipo: TipoUso): Promise<{ ok: boolean; restante: number }>

@@ -69,6 +69,9 @@ export function criarMemoria(casos: Caso[], agora: () => number = Date.now): Rep
       decisoes.push({ sessao, foco, decisao, criadaEm: new Date(agora()).toISOString() })
       return true
     },
+    async desfazerPlano(sessao, foco) {
+      decisoes = decisoes.filter(d => d.sessao !== sessao || d.foco !== foco)
+    },
     async reiniciar(sessao) {
       decisoes = decisoes.filter(d => d.sessao !== sessao)
       execucoes = execucoes.filter(e => e.gravada || e.sessao !== sessao)

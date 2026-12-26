@@ -21,7 +21,7 @@ export const chanceCancelar = (dias: number): number => faixa(dias).chance
 
 /** De onde vem a chance de cancelar, ou por que ela não conta neste caso. */
 export function motivoCancelamento({ tipo, dataEntrega, diasAtraso }: Pick<Caso, 'tipo' | 'dataEntrega' | 'diasAtraso'>): string {
-  if (!PODE_CANCELAR.has(tipo)) return 'não se aplica a este tipo de problema'
+  if (!PODE_CANCELAR.has(tipo)) return 'a tabela da empresa só mede cancelamento por atraso'
   if (dataEntrega) return 'o pedido já foi entregue'
   return faixa(diasAtraso).texto
 }

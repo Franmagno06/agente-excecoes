@@ -5,7 +5,7 @@ import { DO_CASO } from '@/chat/prontas'
 import type { CasoPublico, ExecucaoPublica } from '@/dados/publico'
 import type { Passo } from '@/dados/repositorio'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
-import { reais } from '@/politica/valores'
+import { contaDoReenvio, reais } from '@/politica/valores'
 import { Etiqueta } from './Hoje'
 import { Pergunte } from './Pergunte'
 import { Risco } from './Risco'
@@ -26,7 +26,7 @@ function Passos({ passos }: { passos: Passo[] }) {
   )
 }
 
-function Decisao({ execucao: { estado, proposta, custo, passos } }: { execucao: ExecucaoPublica }) {
+function Decisao({ valor, execucao: { estado, proposta, custo, passos } }: { valor: number; execucao: ExecucaoPublica }) {
   const acao = proposta && NOME_DA_ACAO[proposta.acao].toLowerCase() + (custo ? ` por ${reais(custo)}` : '')
   const politica = passos.findLast(p => p.tipo === 'politica')?.detalhe
   const fim = passos.at(-1)?.detalhe
@@ -39,7 +39,7 @@ function Decisao({ execucao: { estado, proposta, custo, passos } }: { execucao: 
     falhou: ['A investigação não terminou', 'Nenhuma ação foi feita. Você pode tentar de novo.', 'neutra'],
     investigando: ['Investigação em andamento', 'O agente continua no servidor. Esta tela se atualiza sozinha.', 'neutra'],
   }[estado]
-  return <div className={`decisao ${classe}`}><strong>{titulo}</strong><p>{texto}</p></div>
+  return <div className={`decisao ${classe}`}><strong>{titulo}</strong><p>{texto}</p>{proposta?.acao === 'reenviar' && custo > 0 && <small>Custo do reenvio: {contaDoReenvio(valor, custo)}.</small>}</div>
 }
 
 export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, aoInvestigar, aoDecidir }: {
@@ -76,11 +76,11 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, aoInvesti
           {passosAoVivo && <p className="pensando">O agente está investigando… Pode levar até 1 minuto.</p>}
         </div>
       )}
-      {mostrada && <Decisao execucao={mostrada} />}
+      {mostrada && <Decisao valor={caso.valor} execucao={mostrada} />}
 
       {proposta?.mensagem && (
         <div>
-          <h3 id="titulo-mensagem">Mensagem para {proposta.acao === 'cobrar_transportadora' ? 'a transportadora' : 'o cliente'} (simulação)</h3>
+          <h3 id="titulo-mensagem">{estado === 'recusada' ? 'Mensagem não enviada' : aguardando ? 'Rascunho da mensagem' : 'Mensagem'} para {proposta.acao === 'cobrar_transportadora' ? 'a transportadora' : 'o cliente'} (simulação)</h3>
           {rascunho === null || !aguardando
             ? <p className="mensagem">{proposta.mensagem}</p>
             : <textarea className="mensagem" aria-labelledby="titulo-mensagem" value={rascunho} maxLength={1200} rows={5} autoFocus onChange={e => setRascunho(e.target.value)} />}
