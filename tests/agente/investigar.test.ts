@@ -42,6 +42,18 @@ async function rodar(caso: ReturnType<typeof criarCaso>, falas: Fala[], modeloRe
 }
 
 describe('decisão', () => {
+  test.each([
+    ['Olá! Vamos reenviar o quanto antes. Em breve enviaremos o código.', 'Olá! Vamos reenviar. Enviaremos o código.'],
+    ['Pedimos a posição do pedido, o mais rápido possível, e a data.', 'Pedimos a posição do pedido, e a data.'],
+    ['Vamos repor os 4 unidades.', 'Vamos repor as 4 unidades.'],
+  ])('a mensagem não promete rapidez: %s', async (escrita, final) => {
+    const r = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: escrita })])
+    expect(r.final.proposta?.mensagem).toBe(final)
+  })
+  test('mensagem que não é uma frase volta para o agente reescrever', async () => {
+    const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: 'PED-0001' }), agir('reenviar')])
+    expect(final.proposta?.mensagem).toBe('Olá! Vamos cuidar do seu pedido.')
+  })
   test('duas consultas e reenvio de R$ 40 termina executada', async () => {
     const { final, tipos, passos } = await rodar(criarCaso(), [chamada('consultar_cliente'), chamada('comparar_custos'), agir('reenviar')])
     expect(final).toMatchObject({ estado: 'executada', custo: 40, modelo: 'principal', proposta: { acao: 'reenviar' } })

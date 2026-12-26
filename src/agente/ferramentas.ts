@@ -26,8 +26,8 @@ function cliente(caso: Caso, casos: Caso[]): Consulta {
   const faixa = receita > RECEITA_ALTO_VALOR ? 'alto valor, com 70% de chance de recompra' : 'comum, com 28% de chance de recompra'
   return {
     texto: [
-      `Cliente de ${faixa}. Já fez ${nPedidos} pedidos.`,
-      `Fez ${nContatos} contatos com o atendimento em 12 meses.`,
+      `Cliente de ${faixa}. Já fez ${nPedidos} ${nPedidos === 1 ? 'pedido' : 'pedidos'}.`,
+      `Fez ${nContatos} ${nContatos === 1 ? 'contato' : 'contatos'} com o atendimento em 12 meses.`,
       `Outras exceções abertas: ${outras.length}${outras.length ? ` (${[...new Set(outras.map(nomeTipo))].slice(0, 5).join(', ')})` : ''}.`,
     ].join('\n'),
     valores: [],

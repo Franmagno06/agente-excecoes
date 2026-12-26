@@ -1,5 +1,5 @@
 export const MODELOS_AGENTE = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']
-export const MODELOS_CHAT = ['openai/gpt-oss-20b']
+export const MODELOS_CHAT = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b']
 
 export type ChamadaFerramenta = { id: string; type: 'function'; function: { name: string; arguments: string } }
 export type MensagemModelo =

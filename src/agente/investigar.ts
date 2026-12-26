@@ -16,7 +16,7 @@ const Tratativa = z.object({
   motivo: z.string().trim().min(1).max(600).describe('Por que esta ação, em até 2 frases, para o analista.'),
   mensagem: z.string().trim().max(1200).describe('Texto pronto para o cliente ou a transportadora. Vazio só ao encaminhar.'),
   trocar_lote: z.boolean().nullish().describe('true quando o reenvio precisa sair de outro lote.'),
-}).refine(t => t.acao === 'encaminhar' || t.mensagem, 'Falta a mensagem.')
+}).refine(t => t.acao === 'encaminhar' || t.mensagem.split(/\s+/).length >= 5, 'Falta a mensagem.')
 
 const AGIR: Ferramenta = {
   nome: 'executar_tratativa',
@@ -69,10 +69,16 @@ export function descrever(c: Caso): string {
   })
 }
 
+/** A instrução já proíbe prometer rapidez, mas o modelo escapa às vezes. */
+const semPressa = (texto: string) => texto
+  .replace(/,?\s*\b(o quanto antes|o mais (rápido|breve) possível|em breve)\b/gi, '')
+  .replace(/\bos (\d+ unidades)\b/gi, 'as $1')
+  .replace(/(^|[.!?]\s*)[,\s]*(\p{Ll})/gu, (tudo, antes: string, letra: string) => (/[.!?]$/.test(antes) ? tudo : antes + letra.toUpperCase()))
+
 function lerProposta(argumentos: string): Proposta | null {
   try {
     const { trocar_lote, ...resto } = Tratativa.parse(JSON.parse(argumentos))
-    return { ...resto, ...(trocar_lote && { trocarLote: true }) }
+    return { ...resto, mensagem: semPressa(resto.mensagem), ...(trocar_lote && { trocarLote: true }) }
   } catch {
     return null
   }
@@ -139,7 +145,7 @@ export async function* investigar(
     if (!proposta) {
       tentativas++
       responder(feitas.size
-        ? `Resposta inválida. Chame ${AGIR.nome} com acao, motivo e mensagem.`
+        ? `Resposta inválida. Chame ${AGIR.nome} com acao, motivo e uma mensagem de 2 a 4 frases.`
         : 'Antes de agir, investigue com uma das consultas.')
       continue
     }

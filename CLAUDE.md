@@ -33,7 +33,7 @@ O código calcula, o agente investiga e decide, a política autoriza. `src/polit
 Dados reais só entram nos testes com a variável: `DADOS_DIR=C:/Users/franm/agente-excecoes-dados npx vitest run`. Uma etapa está pronta quando esse comando, `npx tsc --noEmit`, `npx eslint` e `npm run build` passam, a tela foi vista em 1440 e 375 px e o `docs/ESTADO.md` foi atualizado.
 
 - Pare o servidor local antes de `npm run build`: os dois usam `.next`.
-- Cada investigação ao vivo gasta a cota gratuita do Groq, dividida entre todos os visitantes. `npm run terminal` roda 4 casos fictícios.
+- Cada investigação ao vivo gasta a cota gratuita do Groq, dividida entre todos os visitantes. `npm run terminal` roda 4 casos fictícios, `npm run avaliar` compara o agente e o chat com um gabarito, e `npm run gravar` guarda investigações para quando a cota acabar. São 100 pedidos por modelo a cada 24 horas: não rode os três no mesmo dia, nem antes de um teste do autor.
 - Ler sessão ou banco exige `<Suspense>`: `cacheComponents` está ligado.
 
 ## Git e publicação

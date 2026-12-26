@@ -9,7 +9,7 @@ import { ANA, BIA, criarCaso, postar, usarRepositorio } from './apoio'
 
 const chamar = (name: string, args = {}) =>
   Response.json({ choices: [{ message: { content: '', tool_calls: [{ id: name, type: 'function', function: { name, arguments: JSON.stringify(args) } }] } }] })
-const reenviar = () => chamar('executar_tratativa', { acao: 'reenviar', motivo: 'Extraviado.', mensagem: 'Vamos reenviar.' })
+const reenviar = () => chamar('executar_tratativa', { acao: 'reenviar', motivo: 'Extraviado.', mensagem: 'Vamos reenviar o seu pedido.' })
 const semCota = () => new Response('{}', { status: 429, headers: { 'retry-after': '900' } })
 let ia: ReturnType<typeof vi.fn>
 const roteiro = (...respostas: (() => Response)[]) => ia.mockImplementation(async () => respostas.shift()!())

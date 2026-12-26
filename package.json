@@ -11,6 +11,8 @@
     "carregar": "node --env-file=.env.local --import tsx scripts/carregar.ts",
     "terminal": "node --env-file=.env.local --import tsx scripts/terminal.ts",
     "planos": "node --env-file=.env.local --import tsx scripts/planos.ts",
+    "gravar": "node --env-file=.env.local --import tsx scripts/gravar.ts",
+    "avaliar": "node --env-file=.env.local --import tsx scripts/avaliar.ts",
     "test:banco": "node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/dados/supabase.test.ts"
   },
   "dependencies": {

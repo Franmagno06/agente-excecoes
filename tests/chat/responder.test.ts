@@ -70,7 +70,7 @@ test('no caso e na causa, a fonte cita também os dados de lá', async () => {
 test('modelo que não escolhe ferramenta responde na segunda chamada', async () => {
   const { modelo, vistas } = falar('', 'Só respondo sobre a operação.')
   expect((await perguntar(modelo, 'Conte uma piada'))!.texto).toBe('Só respondo sobre a operação.')
-  expect(vistas[1].ferramentas).toEqual([])
+  expect(vistas).toHaveLength(2)
 })
 test('sem cota, mostra os dados sem a IA', async () => {
   const semCota: Modelo = async () => { throw new SemCota() }
@@ -85,6 +85,36 @@ test('o ID do cliente nunca chega ao modelo', async () => {
     await perguntar(modelo, 'Quem é o cliente?', ctx)
     expect(JSON.stringify(vistas)).not.toMatch(/CLI-|customerId|2345\.67/)
   }
+})
+test('os fatos dizem de que problema é cada foco, para não parecer o total da transportadora', async () => {
+  const { modelo, vistas } = falar('Certo.')
+  await perguntar(modelo, 'Quantos casos são da Carga Norte?', { tipo: 'livre' })
+  expect(vistas[0].msgs[0].content).toMatch(/avarias da Carga Norte \(\d+/)
+})
+test('consulta com erro ou resposta vazia ganha uma segunda chance de consultar', async () => {
+  const errada = { nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'todos', filtros: { uf: 'ZZ' } } }
+  for (const primeira of [errada, '']) {
+    const { modelo, vistas } = falar(primeira, consultar, 'São 2 casos.')
+    expect(await perguntar(modelo)).toMatchObject({ texto: 'São 2 casos.', semIA: false, linhas: [{ valor: 1 }, { valor: 1 }] })
+    expect(vistas.map(v => v.ferramentas.length > 0)).toEqual([true, true, false])
+  }
+  const { modelo, vistas } = falar(errada, errada, 'Não há casos em ZZ.')
+  expect((await perguntar(modelo))!.texto).toBe('Não há casos em ZZ.')
+  expect(vistas).toHaveLength(3)
+})
+test('pergunta de quantidade na aba Perguntar sempre passa por uma consulta', async () => {
+  const nomes = async (pergunta: string, ctx?: Parameters<typeof responder>[1]) => {
+    const { modelo, vistas } = falar(consultar, 'Certo.')
+    await perguntar(modelo, pergunta, ctx)
+    return { oferecidas: vistas[0].ferramentas.map(f => f.nome), lido: vistas[1].msgs.at(-1)!.content }
+  }
+  const { oferecidas, lido } = await nomes('Quantos casos são da Carga Norte?')
+  const taxa = await nomes('Quantos por cento das entregas atrasam?')
+  expect(oferecidas).not.toContain('responder_sem_consulta')
+  expect(lido).not.toContain('porcentagem')
+  expect(taxa.lido).toContain('não é a porcentagem de todas as entregas')
+  expect((await nomes('A Carga Norte piorou?')).oferecidas).toContain('responder_sem_consulta')
+  expect((await nomes('Quanto custa reenviar?', { tipo: 'caso', orderId: 'PED-1' })).oferecidas).toContain('responder_sem_consulta')
 })
 test('as comparações de custo do caso chegam prontas ao modelo', async () => {
   const { modelo, vistas } = falar('Certo.')

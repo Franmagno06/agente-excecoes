@@ -7,6 +7,7 @@ import type { Repositorio } from '@/dados/repositorio'
 import { CASOS_POR_DIA, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
 import { resumirCausas } from '@/dominio/causas'
 import { comparar, filaPorRisco, riscoTotal } from '@/dominio/fila'
+import { NOME_DO_FOCO } from '@/dominio/focos'
 import { TIPOS, type Caso, type TipoExcecao } from '@/dominio/tipos'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { reais } from '@/politica/valores'
@@ -110,7 +111,7 @@ async function montarFatos(ctx: Contexto, deps: Deps, casos: Caso[]): Promise<{ 
   return {
     fatos: [
       texto, `Falsos atrasos: ${prazo.casos}.`,
-      `Problemas que se repetem: ${focos.map(f => `${f.nome} (${f.casos} casos)`).join(', ')}.`,
+      `Problemas que se repetem: ${focos.map(f => `${NOME_DO_FOCO[f.id]} (${f.casos} casos)`).join(', ')}.`,
       `Pedem mudança de processo: ${processo.casos} casos. Caso a caso: ${inteiro(casoACaso.casos)}.`,
       `O time trata ${CASOS_POR_DIA} por dia. Por maior risco, o primeiro dia cobre ${reais(dia.risco)}; por ordem de chegada, ${reais(dia.chegada)}.`,
       `Os dados têm: ${DIMENSOES.join(', ')}, atraso, valor e risco. Não têm: tipo de carga, total de entregas, nome de cliente.`,
@@ -162,17 +163,27 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
   if (dados) msgs[0].content += `\n\nConsulta já feita para esta pergunta (${dados.fonte}):\n${dados.texto}`
   let fonte = `${msgs[0].content.slice(INSTRUCOES.length)}\n${pergunta}`
   try {
-    let { mensagem } = await deps.modelo(msgs, dados ? [] : [OPERACAO, ...(ctx.tipo === 'livre' ? [PEDIDO] : []), SEM_CONSULTA], !dados)
-    const pedido = mensagem.tool_calls?.[0]
-    if (pedido) {
+    // Na aba Perguntar, os fatos são só um resumo: quantidade se responde consultando.
+    const saida = ctx.tipo === 'livre' && /\bquant/i.test(pergunta) ? [] : [SEM_CONSULTA]
+    const ferramentas = [OPERACAO, ...(ctx.tipo === 'livre' ? [PEDIDO] : []), ...saida]
+    let resposta = ''
+    // Uma consulta com erro explica o que corrigir: por isso há uma segunda chance.
+    for (let vez = 0; vez < 2 && !dados && !resposta; vez++) {
+      const { mensagem } = await deps.modelo(msgs, ferramentas, true)
+      const pedido = mensagem.tool_calls?.[0]
+      if (!pedido) {
+        resposta = mensagem.content.trim()
+        continue
+      }
       const r = await executar(pedido.function.name, pedido.function.arguments, pergunta, casos, deps.repo)
       if (typeof r !== 'string') dados = { ...r, fonte: ctx.tipo === 'livre' ? r.fonte : `${base.resumo.fonte} e ${r.fonte}` }
-      const texto = typeof r === 'string' ? r : `${r.texto}\nFonte: ${r.fonte}`
+      const texto = typeof r === 'string' ? r : `${r.texto}\nFonte: ${r.fonte}${/%|por cento|porcentagem|taxa/i.test(pergunta) ? '. Só há pedidos com problema: isto não é a porcentagem de todas as entregas, que os dados não têm.' : ''}`
       fonte += `\n${texto}`
       msgs.push({ role: 'assistant', content: mensagem.content, tool_calls: [pedido] }, { role: 'tool', tool_call_id: pedido.id, content: texto })
-      ;({ mensagem } = await deps.modelo(msgs, []))
-    } else if (!mensagem.content.trim()) ({ mensagem } = await deps.modelo(msgs, []))
-    const texto = mensagem.content.replaceAll('**', '').trim()
+      if (pedido.function.name === SEM_CONSULTA.nome) break
+    }
+    resposta ||= (await deps.modelo(msgs, [])).mensagem.content
+    const texto = resposta.replaceAll('**', '').trim()
     const { texto: resumo, ...resto } = dados ?? base.resumo
     if (texto && !temNumeroSemFonte(texto, fonte)) return { ...resto, texto, semIA: false }
     return { ...resto, texto: `${texto ? 'Não consegui conferir os números da resposta da IA' : 'A IA não chegou a uma resposta'}. Estes são os dados:\n${resumo}`, semIA: true }
