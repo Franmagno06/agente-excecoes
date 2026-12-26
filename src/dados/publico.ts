@@ -1,4 +1,4 @@
-import { CASOS_POR_DIA, PERDA_RECOMPRA, RECEITA_ALTO_VALOR } from '@/dominio/config'
+import { CASOS_POR_DIA, CHANCE_RECOMPRA, RECEITA_ALTO_VALOR } from '@/dominio/config'
 import { comparar, filaPorRisco, riscoTotal } from '@/dominio/fila'
 import { chanceCancelar, motivoCancelamento } from '@/dominio/risco'
 import type { Caso } from '@/dominio/tipos'
@@ -28,7 +28,7 @@ export function paraPublico(c: Caso) {
     motivoCancelamento: motivoCancelamento(c),
     altoValor, nPedidos: c.cliente.nPedidos,
     ticketMedio: Math.round((c.cliente.receita / c.cliente.nPedidos) * 100) / 100,
-    perdaRecompra: altoValor ? PERDA_RECOMPRA.altoValor : PERDA_RECOMPRA.comum,
+    chanceRecompra: altoValor ? CHANCE_RECOMPRA.altoValor : CHANCE_RECOMPRA.comum,
     motivo: motivos[0].toUpperCase() + motivos.slice(1),
   }
 }

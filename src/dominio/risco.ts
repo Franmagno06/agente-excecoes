@@ -1,4 +1,4 @@
-import { CMV, DATA_REFERENCIA, PERDA_RECOMPRA, RECEITA_ALTO_VALOR } from './config'
+import { CHANCE_RECOMPRA, CMV, DATA_REFERENCIA, PERDA_POR_EXCECAO, RECEITA_ALTO_VALOR } from './config'
 import { diasUteisAtraso, prazoCorreto } from './prazo'
 import type { Caso, Cliente, Pedido, TipoExcecao, Transporte } from './tipos'
 
@@ -32,8 +32,8 @@ export function calcularCaso(p: Pedido, c: Cliente, t: Transporte): Caso {
   const falsoAtraso = p.tipo === 'atraso_entrega' && diasAtraso === 0
   const riscoCancelamento =
     PODE_CANCELAR.has(p.tipo) && !p.dataEntrega ? chanceCancelar(diasAtraso) * p.valor : 0
-  const perda = c.receita > RECEITA_ALTO_VALOR ? PERDA_RECOMPRA.altoValor : PERDA_RECOMPRA.comum
-  const riscoRecompra = falsoAtraso ? 0 : (perda * c.receita) / c.nPedidos
+  const recompra = c.receita > RECEITA_ALTO_VALOR ? CHANCE_RECOMPRA.altoValor : CHANCE_RECOMPRA.comum
+  const riscoRecompra = falsoAtraso ? 0 : (recompra * PERDA_POR_EXCECAO * c.receita) / c.nPedidos
   return {
     ...p, prazoCorreto: prazo, diasAtraso, falsoAtraso, riscoCancelamento, riscoRecompra,
     risco: riscoCancelamento + riscoRecompra, custoReenvio: CMV * p.valor + t.frete,

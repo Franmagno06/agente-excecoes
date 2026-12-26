@@ -17,7 +17,9 @@ test('a conta do risco se explica: ticket médio, pedidos e recompra', () => {
   const p = paraPublico(c)
   expect(p.ticketMedio).toBe(Math.round((2030.31 / c.cliente.nPedidos) * 100) / 100)
   expect(p.nPedidos).toBe(c.cliente.nPedidos)
-  expect(p.perdaRecompra * p.ticketMedio).toBeCloseTo(p.riscoRecompra, 1)
+  expect(p.chanceRecompra).toBe(0.7)
+  expect(paraPublico(criarCaso({}, 1500)).chanceRecompra).toBe(0.28)
+  expect((p.chanceRecompra / 2) * p.ticketMedio).toBeCloseTo(p.riscoRecompra, 1)
 })
 test('a chance de cancelar vem com a faixa de atraso, ou com o motivo de não contar', () => {
   const motivo = (diasAtraso: number, p = {}) => paraPublico({ ...criarCaso(p), diasAtraso }).motivoCancelamento
