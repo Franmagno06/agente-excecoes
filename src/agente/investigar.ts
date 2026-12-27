@@ -56,9 +56,11 @@ Ações:
 Deixar sem solução não é uma opção: esse valor serve só de comparação. Se uma ação exigir aprovação, proponha assim mesmo, e uma pessoa decide.
 
 A mensagem:
-- Ao cobrar, o leitor é a transportadora: peça a posição do pedido e a data de entrega. Nas outras ações, o leitor é o cliente, em nome da marca.
+- Ao cobrar, o leitor é a transportadora: siga a orientação que vem com os dados do pedido. Nas outras ações, o leitor é o cliente, em nome da marca.
 - Português do Brasil, cordial e direta, de 2 a 4 frases, com o número do pedido. Reconheça o problema e diga o próximo passo.
 - Ao cliente, peça desculpas em uma frase curta, menos quando o problema for endereço divergente ou pagamento pendente.
+- Ao reenviar, não peça para confirmar o endereço: ele não é o problema.
+- Copie o nome do produto como está nos dados, sem traduzir.
 - Pedido devolvido: quem devolveu foi a transportadora, não o cliente. Diga que a transportadora devolveu o pedido, peça desculpas e peça a confirmação do endereço.
 - Fale como o cliente fala: diga "sem estoque", não "ruptura"; diga "parado", não "exceção".
 - O atraso é em dias úteis: escreva "dias úteis". Ele conta a partir do prazo de entrega: os dados não dizem desde quando o rastreio parou.
@@ -96,10 +98,14 @@ const NOMES: Record<string, string> = { ...NOME_DO_TIPO, ...NOME_DA_SITUACAO, ..
 /** O modelo às vezes copia o nome interno, como "devolvido_transportadora". */
 const semNomeInterno = (texto: string) => texto.replace(/[a-z]+(?:_[a-z]+)+/g, nome => NOMES[nome]?.toLowerCase() ?? nome.replaceAll('_', ' '))
 
-function lerProposta(argumentos: string): Proposta | null {
+/** A instrução já pede o número do pedido, mas o modelo às vezes esquece. */
+const comNumero = (texto: string, numero: string) =>
+  !texto || texto.includes(numero) ? texto : `${texto} Número do pedido: ${numero}.`
+
+function lerProposta(argumentos: string, numero: string): Proposta | null {
   try {
     const { trocar_lote, ...resto } = Tratativa.parse(JSON.parse(argumentos))
-    return { ...resto, motivo: semNomeInterno(semTempoParado(resto.motivo)), mensagem: semNomeInterno(semTempoParado(semPressa(resto.mensagem))), ...(trocar_lote && { trocarLote: true }) }
+    return { ...resto, motivo: semNomeInterno(semTempoParado(resto.motivo)), mensagem: comNumero(semNomeInterno(semTempoParado(semPressa(resto.mensagem))), numero), ...(trocar_lote && { trocarLote: true }) }
   } catch {
     return null
   }
@@ -110,9 +116,13 @@ export async function* investigar(
   caso: Caso, execucaoId: string, { modelo, repo }: { modelo: Modelo; repo: Repositorio },
 ): AsyncGenerator<Passo> {
   const aceitas = `aceitas neste pedido: ${acoesAceitas(caso).join(', ') || 'nenhuma'}.`
+  // Só a orientação que vale: com as duas na instrução, o modelo pedia a data de um pedido já entregue.
+  const cobranca = caso.dataEntrega
+    ? 'o pedido já foi entregue: pergunte só o motivo do atraso.'
+    : 'peça a posição do pedido e a data de entrega.'
   const msgs: MensagemModelo[] = [
     { role: 'system', content: INSTRUCOES },
-    { role: 'user', content: `Dados do pedido:\n${descrever(caso)}\nAções ${aceitas} Se nenhuma servir, encaminhe.` },
+    { role: 'user', content: `Dados do pedido:\n${descrever(caso)}\nAções ${aceitas} Se nenhuma servir, encaminhe.${acoesAceitas(caso).includes('cobrar_transportadora') ? ` Ao cobrar a transportadora, ${cobranca}` : ''}` },
   ]
   const valores = [caso.valor, centavos(caso.risco)]
   const feitas = new Set<string>()
@@ -164,7 +174,7 @@ export async function* investigar(
       continue
     }
 
-    const proposta = feitas.size && pedido?.function.name === AGIR.nome ? lerProposta(pedido.function.arguments) : null
+    const proposta = feitas.size && pedido?.function.name === AGIR.nome ? lerProposta(pedido.function.arguments, caso.orderId) : null
     if (!proposta) {
       tentativas++
       responder(feitas.size
