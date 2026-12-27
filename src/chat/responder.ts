@@ -184,7 +184,8 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
   const pronta = ctx.tipo === 'livre' && Object.hasOwn(LIVRES, pergunta) ? consultar(casos, LIVRES[pergunta]) : ''
   let dados = typeof pronta === 'string' ? null : pronta
   if (dados) msgs[0].content += `\n\nConsulta já feita para esta pergunta (${dados.fonte}):\n${dados.texto}`
-  let fonte = `${msgs[0].content.slice(INSTRUCOES.length)}\n${pergunta}`
+  // A pergunta não é fonte: um número que só ela traz não foi conferido.
+  let fonte = msgs[0].content.slice(INSTRUCOES.length)
   try {
     // Na aba Perguntar, os fatos são só um resumo: quantidade se responde consultando.
     const saida = ctx.tipo === 'livre' && /\bquant/i.test(pergunta) ? [] : [SEM_CONSULTA]

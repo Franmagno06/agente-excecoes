@@ -76,6 +76,10 @@ test('número que não veio dos dados troca o texto pelos números da consulta',
     expect(r!.texto).toContain('Carga Norte: 1')
   }
 })
+test('número que só está na pergunta não vale como conferido', async () => {
+  const r = await perguntar(falar(consultar, 'Sim, são 700 avarias.').modelo, 'São 700 avarias?')
+  expect(r).toMatchObject({ semIA: true, texto: expect.stringContaining('Não consegui conferir') })
+})
 test('pergunta pronta já chega com a consulta feita, em uma chamada', async () => {
   const { modelo, vistas } = falar('A manhã, com 2 casos.')
   expect(await perguntar(modelo, 'Qual turno tem mais problemas?')).toMatchObject({ texto: 'A manhã, com 2 casos.', linhas: [{ rotulo: 'manhã', valor: 2 }] })

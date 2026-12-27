@@ -9,7 +9,8 @@ import { reais } from '@/politica/valores'
 import { Caso } from './Caso'
 import { enviar } from './enviar'
 import { TAMANHO_DO_LOTE, tratarLote, type ResultadoDoCaso } from './lote'
-import { ETIQUETA, inteiro, mil, NOME_DO_TIPO } from './textos'
+import { useFocoNaDecisao } from './foco'
+import { ETIQUETA, falsosAtrasos, inteiro, mil, NOME_DO_TIPO } from './textos'
 
 const PRIMEIROS = 7
 
@@ -41,6 +42,8 @@ export function Hoje({ painel }: { painel: Painel }) {
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [semCota, setSemCota] = useState(false)
+  // Por execução: o texto editado sobrevive à troca de caso.
+  const [rascunhos, setRascunhos] = useState<Record<string, string | null>>({})
   const trava = useRef(false)
   const painelDoCaso = useRef<HTMLDivElement>(null)
   const fila = useRef<HTMLElement>(null)
@@ -100,6 +103,7 @@ export function Hoje({ painel }: { painel: Painel }) {
   async function fazer(acao: () => Promise<string | void>) {
     if (trava.current) return
     trava.current = true
+    avisarQueAgiu()
     setOcupado(true)
     setAviso('')
     try {
@@ -119,7 +123,7 @@ export function Hoje({ painel }: { painel: Painel }) {
   const limparFalsos = () => fazer(async () => {
     const erro = await enviar('/api/limpar-falsos')
     router.refresh()
-    return erro ?? `${numeros.falsos} falsos atrasos encerrados: pelo prazo correto, nenhum deles está atrasado. Nenhum cliente foi avisado.`
+    return erro ?? `${falsosAtrasos(numeros.falsos)} ${numeros.falsos === 1 ? 'encerrado' : 'encerrados'}: pelo prazo correto, não há atraso. Nenhum cliente foi avisado.`
   })
   const decidir = (id: string, decisao: 'aprovada' | 'recusada', mensagem?: string) => fazer(async () => {
     const erro = await enviar('/api/decidir', { id, decisao, mensagem })
@@ -145,6 +149,8 @@ export function Hoje({ painel }: { painel: Painel }) {
   const filtrados = casos.map((caso, i) => ({ caso, posicao: i + 1 })).filter(({ caso }) => passa(caso, filtro))
   const indice = casos.findIndex(c => c.orderId === selecionado)
   const atual = casos[indice]
+  const execucaoAtual = atual && execucaoDe(atual.orderId)
+  const avisarQueAgiu = useFocoNaDecisao(painelDoCaso, `${selecionado} ${aoVivo ? '' : execucaoAtual?.estado}`)
   const tiposNaFila = TIPOS.filter(t => casos.some(c => c.tipo === t))
 
   return (
@@ -155,8 +161,8 @@ export function Hoje({ painel }: { painel: Painel }) {
           <p>Os {casos.length} de maior risco cobrem {mil(dia.risco)}. Por ordem de chegada, seriam {mil(dia.chegada)}.</p>
         </div>
         {numeros.falsos > 0
-          ? <button className="botao" onClick={limparFalsos} disabled={ocupado}>Limpar {inteiro(numeros.falsos)} falsos atrasos</button>
-          : numeros.falsosEncerrados > 0 && <span className="etiqueta verde">{inteiro(numeros.falsosEncerrados)} falsos atrasos encerrados</span>}
+          ? <button className="botao" onClick={limparFalsos} disabled={ocupado}>Limpar {falsosAtrasos(numeros.falsos)}</button>
+          : numeros.falsosEncerrados > 0 && <span className="etiqueta verde">{falsosAtrasos(numeros.falsosEncerrados)} {numeros.falsosEncerrados === 1 ? 'encerrado' : 'encerrados'}</span>}
       </div>
 
       <dl className="cartao numeros">
@@ -211,10 +217,11 @@ export function Hoje({ painel }: { painel: Painel }) {
         <section className="cartao caso" aria-label="Caso selecionado">
           {atual ? (
             <Caso
-              key={`${atual.orderId}-${execucaoDe(atual.orderId)?.id}`}
-              caso={atual} posicao={indice + 1} execucao={execucaoDe(atual.orderId)}
+              key={`${atual.orderId}-${execucaoAtual?.id}`}
+              caso={atual} posicao={indice + 1} execucao={execucaoAtual}
               passosAoVivo={aoVivo?.orderId === atual.orderId ? aoVivo.passos : null} ocupado={ocupado} semCota={semCota}
               aoInvestigar={() => fazer(async () => { await investigar(atual.orderId) })} aoDecidir={decidir}
+              rascunho={rascunhos[execucaoAtual?.id ?? ''] ?? null} aoEditar={texto => execucaoAtual && setRascunhos(r => ({ ...r, [execucaoAtual.id]: texto }))}
             />
           ) : <p>A fila está vazia.</p>}
         </section>

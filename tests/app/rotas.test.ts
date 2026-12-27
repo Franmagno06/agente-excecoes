@@ -90,6 +90,15 @@ describe('investigar', () => {
     await (await investigar(postar({ orderId: 'A' }))).body!.cancel()
     await vi.waitFor(async () => expect((await repo.registro(ANA))[0].estado).toBe('aguardando'))
   })
+  test('se o banco falhar ao contar o limite, o caso não fica preso', async () => {
+    const repo = usarRepositorio([criarCaso({ orderId: 'A' })])
+    const { consumir } = repo
+    repo.consumir = async () => { throw new Error('banco') }
+    expect((await investigar(postar({ orderId: 'A' }))).status).toBe(503)
+    repo.consumir = consumir
+    roteiro(() => chamar('comparar_custos'), reenviar)
+    expect((await investigar(postar({ orderId: 'A' }))).status).toBe(200)
+  })
   test('banco fora do ar devolve 503 com aviso', async () => {
     usarRepositorio([]).todosOsCasos = async () => { throw new Error('senha-do-banco') }
     const r = await investigar(postar({ orderId: 'A' }))
