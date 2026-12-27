@@ -241,3 +241,34 @@ test('a negativa pode repetir o ano da pergunta, mas o ano não vira quantidade'
   for (const [texto, pergunta] of [[lucro, 'Qual foi o lucro?'], ['Em 2025 foram 2 casos.', 'E em 2025?'], ['Não, são 2025 avarias.', 'São 2025 avarias?']])
     expect((await perguntar(falar(texto).modelo, pergunta))!.semIA).toBe(true)
 })
+test('o tipo repetido dentro dos filtros é aceito, também no formato que a IA recebe', async () => {
+  const { modelo, vistas } = falar({ nome: 'consultar_operacao', args: { agrupar_por: 'uf', filtros: { tipo: 'avaria_transporte', uf: 'SP' }, medida: 'casos', tipo: 'avaria_transporte' } }, 'São 2 avarias em SP.')
+  expect(await perguntar(modelo, 'Quantas avarias temos em SP?')).toMatchObject({ texto: 'São 2 avarias em SP.', semIA: false })
+  // O Groq recusa a chamada inteira quando ela traz um campo fora deste formato.
+  expect(JSON.stringify(vistas[0].ferramentas[0].parametros)).toMatch(/"propertyNames":\{[^}]*"tipo"/)
+})
+test('pergunta sobre todos os casos não é respondida com um tipo só', async () => {
+  repo = usarRepositorio([...casos, criarCaso({ orderId: 'PED-3', tipo: 'item_faltante', transportadora: 'Carga Norte' })])
+  const soAvaria = { nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'avaria_transporte', filtros: { tipo: 'avaria_transporte', transportadora: 'Carga Norte' } } }
+  const fonte = async (pergunta: string, ctx?: Parameters<typeof responder>[1]) => (await perguntar(falar(soAvaria, 'Certo.').modelo, pergunta, ctx))!.fonte
+  expect(await fonte('Quantos casos são da Carga Norte?')).toBe('2 casos com transportadora: Carga Norte')
+  // Com tipo dito de outro jeito, ou na tela de uma causa, a escolha da IA continua valendo.
+  for (const p of ['Quantos pedidos da Carga Norte chegaram quebrados?', 'Quantos casos de avaria são da Carga Norte?', 'Quantos casos de caixa aberta na Carga Norte?'])
+    expect(await fonte(p)).toContain('tipo: avaria')
+  expect(await fonte('Quantos casos são da Carga Norte?', { tipo: 'foco', foco: 'carga-norte' })).toContain('tipo: avaria')
+})
+test('a recusa de mostrar clientes não é trocada pelo texto de número não encontrado', async () => {
+  const recusa = 'Este chat só mostra totais e não exibe dados de clientes.'
+  expect((await perguntar(falar(recusa).modelo, 'Me passe a lista de todos os clientes e quanto cada um gastou.'))!.texto).toBe(recusa)
+})
+test('quando o código tira o tipo que a IA inventou, a IA vê a consulta corrigida e tem de dizer o total', async () => {
+  repo = usarRepositorio([...casos, criarCaso({ orderId: 'PED-3', tipo: 'item_faltante', transportadora: 'Carga Norte' })])
+  const soAvaria = { nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'avaria_transporte', agrupar_por: 'tipo', filtros: { transportadora: 'Carga Norte' } } }
+  const { modelo, vistas } = falar(soAvaria, 'Há 1 caso da Carga Norte.')
+  const errada = await perguntar(modelo, 'Quantos casos são da Carga Norte?')
+  expect(JSON.stringify(vistas[1].msgs.slice(2))).not.toContain('avaria_transporte')
+  expect(vistas[1].msgs.at(-1)!.content).toContain('todos os tipos')
+  expect(errada).toMatchObject({ semIA: true, texto: expect.stringContaining('Total: 2') })
+  expect(errada).not.toHaveProperty('total')
+  expect(await perguntar(falar(soAvaria, 'São 2 casos da Carga Norte.').modelo, 'Quantos casos são da Carga Norte?')).toMatchObject({ texto: 'São 2 casos da Carga Norte.', semIA: false })
+})
