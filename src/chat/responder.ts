@@ -11,12 +11,12 @@ import { NOME_DO_FOCO } from '@/dominio/focos'
 import { TIPOS, type Caso, type FocoId, type TipoExcecao } from '@/dominio/tipos'
 import { ESPERA, NOME_DA_ACAO } from '@/politica/avaliar'
 import { contaDoReenvio, reais } from '@/politica/valores'
-import { consultarOperacao, DIMENSOES, MEDIDAS, nomeDaDimensao, nomesDoEstado, simples, type Consulta, type Linha } from './consulta'
+import { consultarOperacao, DIMENSOES, MEDIDAS, nomeDaDimensao, nomesDoEstado, simples, type Consulta, type Dimensao, type Linha } from './consulta'
 import { temNumeroSemFonte } from './numeros'
 import { LIVRES, type Contexto } from './prontas'
 
 export type RespostaDoChat = { texto: string; fonte: string; linhas: Linha[]; emReais: boolean; semIA: boolean }
-/** total: só quando o código corrigiu a consulta. A resposta tem de trazer este número. */
+/** total: só quando o código tirou o tipo da consulta. A resposta tem de trazer estes números, ou esta frase entra no lugar. */
 type Dados = { texto: string; fonte: string; linhas: Linha[]; emReais: boolean; total?: string }
 type Deps = { modelo: Modelo; repo: Repositorio; sessao: string }
 
@@ -40,6 +40,17 @@ function falaDeTodos(pergunta: string, { uf, ...filtros }: Consulta['filtros']):
   if (/^ e /.test(resto) || !/ (casos|pedidos|problemas|excecoes|risco) /.test(resto)) return false
   for (const nome of [...Object.values(filtros).map(simples), ...(uf ? nomesDoEstado(uf) : [])]) resto = resto.replaceAll(` ${nome} `, ' ')
   return resto.trim().split(' ').every(p => GERAIS.has(p))
+}
+
+/** O modelo às vezes pede o valor em risco quando perguntam o custo de repor, e o contrário. */
+function medidaDaPergunta(argumentos: string, pergunta: string): string {
+  const repor = /\brepor\b|\breposi/i.test(pergunta), risco = /\brisco\b/i.test(pergunta)
+  return repor === risco ? argumentos : argumentos.replace(/"medida"\s*:\s*"(risco|reposicao)"/, `"medida":"${repor ? 'reposicao' : 'risco'}"`)
+}
+
+const DE_ONDE: Record<Dimensao, (valor: string) => string> = {
+  tipo: v => `de ${v}`, transportadora: v => `da ${v}`, uf: v => `em ${v}`, cd: v => `no ${v}`, turno: v => `no turno da ${v}`, maquina: v => `da ${v}`,
+  lote: v => `do lote ${v}`, produto: v => `do produto ${v}`, marca: v => `da marca ${v}`, semana: v => `da semana de ${v}`,
 }
 
 const Argumentos = z.object({
@@ -166,6 +177,7 @@ async function montarFatos(ctx: Contexto, deps: Deps, casos: Caso[]): Promise<{ 
   }
 }
 
+const NOME_DA_MEDIDA = { casos: 'Total', risco: 'Total em risco', reposicao: 'Custo total para repor' }
 function consultar(casos: Caso[], consulta: Consulta): Dados | string {
   const r = consultarOperacao(casos, consulta)
   if ('erro' in r) return r.erro
@@ -173,8 +185,8 @@ function consultar(casos: Caso[], consulta: Consulta): Dados | string {
   if (r.semConta) return { texto: SEM_REPOSICAO, fonte: r.fonte, linhas: [], emReais }
   const numero = (v: number) => (emReais ? reais(v) : `${inteiro(v)}${r.total ? ` (${Math.round((v / r.total) * 100)}%)` : ''}`)
   return {
-    texto: [`Total: ${emReais ? reais(r.total) : inteiro(r.total)}`, ...r.linhas.map(l => `${consulta.agruparPor === 'semana' ? 'semana de ' : ''}${l.rotulo}: ${numero(l.valor)}`)].join('\n'),
-    fonte: `${r.fonte}${consulta.agruparPor ? `, por ${consulta.agruparPor === 'semana' ? 'semana do pedido' : nomeDaDimensao(consulta.agruparPor)}` : ''}`, linhas: r.linhas, emReais,
+    texto: [`${NOME_DA_MEDIDA[consulta.medida]}: ${emReais ? reais(r.total) : inteiro(r.total)}`, ...r.linhas.map(l => `${consulta.agruparPor === 'semana' ? 'semana de ' : ''}${l.rotulo}: ${numero(l.valor)}`)].join('\n'),
+    fonte: `${r.fonte}${consulta.agruparPor ? `, por ${consulta.agruparPor === 'semana' ? 'semana do pedido' : nomeDaDimensao(consulta.agruparPor)}` : ''}${{ casos: '', risco: ', valor em risco', reposicao: ', custo para repor' }[consulta.medida]}`, linhas: r.linhas, emReais,
   }
 }
 
@@ -197,7 +209,11 @@ async function executar(nome: string, argumentos: string, pergunta: string, livr
   if (corrigir) delete filtros.tipo
   else if (tipo && tipo !== 'todos') filtros.tipo = tipo.replaceAll('_', ' ')
   const r = consultar(casos, { medida: lido.data.medida, filtros, agruparPor: lido.data.agrupar_por ?? undefined })
-  return corrigir && typeof r !== 'string' ? { ...r, texto: `Somando todos os tipos de problema.\n${r.texto}`, total: r.texto.split('\n')[0] } : r
+  if (!corrigir || typeof r === 'string') return r
+  const numero = r.texto.split('\n')[0].split(': ')[1]
+  const deOnde = Object.entries(filtros).map(([d, v]) => ` ${DE_ONDE[d as Dimensao](v)}`).join('')
+  const total = r.emReais ? `Há ${numero} em risco nos casos${deOnde}` : `${numero === '1' ? 'É 1 caso' : `São ${numero} casos`}${deOnde}`
+  return { ...r, texto: `Somando todos os tipos de problema.\n${r.texto}`, total: `${total}, somando todos os tipos de problema.` }
 }
 
 /** Responde só com dados calculados. Devolve null se o pedido do contexto não está na fila de hoje. */
@@ -232,13 +248,14 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
       const citado = pedido.function.name === PEDIDO.nome && pergunta.match(/[\p{L}\d]+-?\d{3,}/u)?.[0].toUpperCase()
       if (citado && !naFila(casos, citado))
         return { texto: `O pedido ${citado} não está na fila de hoje, que traz os ${CASOS_POR_DIA} casos de maior risco. Este chat só mostra os dados dos pedidos que estão nela.`, fonte: 'fila de hoje', linhas: [], emReais: false, semIA: false }
-      const r = await executar(pedido.function.name, pedido.function.arguments, pergunta, ctx.tipo === 'livre', casos, deps.repo)
+      const argumentos = medidaDaPergunta(pedido.function.arguments, pergunta)
+      const r = await executar(pedido.function.name, argumentos, pergunta, ctx.tipo === 'livre', casos, deps.repo)
       if (ctx.tipo === 'livre' && typeof r !== 'string' && r.texto === SEM_REPOSICAO) return { ...r, semIA: false }
       if (typeof r !== 'string') dados = { ...r, fonte: ctx.tipo === 'livre' ? r.fonte : `${base.resumo.fonte} e ${r.fonte}` }
       const texto = typeof r === 'string' ? r : `${r.texto}\nFonte: ${r.fonte}${/%|por cento|porcentagem|taxa/i.test(pergunta) ? '. Só há pedidos com problema: isto não é a porcentagem de todas as entregas, que os dados não têm.' : ''}`
       fonte += `\n${texto}`
-      // Com o próprio pedido errado à vista, o modelo responde sobre o tipo que ele inventou.
-      const visto = typeof r !== 'string' && r.total ? { ...pedido, function: { ...pedido.function, arguments: pedido.function.arguments.replaceAll(/"tipo"\s*:\s*"[^"]*"/g, '"tipo":"todos"') } } : pedido
+      // Com o próprio pedido errado à vista, o modelo responde sobre ele, e não sobre a consulta feita.
+      const visto = { ...pedido, function: { ...pedido.function, arguments: typeof r !== 'string' && r.total ? argumentos.replaceAll(/"tipo"\s*:\s*"[^"]*"/g, '"tipo":"todos"') : argumentos } }
       msgs.push({ role: 'assistant', content: mensagem.content, tool_calls: [visto] }, { role: 'tool', tool_call_id: pedido.id, content: texto })
       if (pedido.function.name === SEM_CONSULTA.nome) break
     }
@@ -249,7 +266,8 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
     const { texto: resumo, total, ...resto }: Dados = dados ?? base.resumo
     // No caso e na causa, o modelo às vezes consulta a fila sem precisar: o gráfico só entra se a resposta fala dele.
     const linhas = ctx.tipo === 'livre' || resto.linhas.some(l => texto.toLowerCase().includes(l.rotulo.toLowerCase())) ? resto.linhas : []
-    if (texto && !(quantidade && total && temNumeroSemFonte(total, texto)) && !temNumeroSemFonte(semAnoDaPergunta(texto, pergunta), fonte)) return { ...resto, linhas, texto, semIA: false }
+    if (quantidade && total && temNumeroSemFonte(total, texto)) return { ...resto, linhas, texto: total, semIA: true }
+    if (texto && !temNumeroSemFonte(semAnoDaPergunta(texto, pergunta), fonte)) return { ...resto, linhas, texto, semIA: false }
     return { ...resto, texto: `${texto ? 'Não consegui conferir os números da resposta da IA' : 'A IA não chegou a uma resposta'}. Estes são os dados:\n${resumo}`, semIA: true }
   } catch (erro) {
     if (!(erro instanceof SemCota)) console.error(erro)

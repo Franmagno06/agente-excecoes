@@ -200,7 +200,7 @@ export default function Inicio() {
         <ul>
           <li>Nenhuma mensagem é enviada e nenhum pedido é alterado.</li>
           <li>Os dados são fictícios e param em 30/09/2026.</li>
-          <li>A IA é de verdade: são {LIMITE_DIARIO.caso} casos e {LIMITE_DIARIO.pergunta} perguntas por visitante, por dia.</li>
+          <li>A IA é de verdade: por isso há um limite. Cada visitante pode investigar <strong>{LIMITE_DIARIO.caso} casos</strong> e fazer <strong>{LIMITE_DIARIO.pergunta} perguntas</strong> por dia.</li>
         </ul>
         <Voltar />
       </section>

@@ -268,7 +268,7 @@ test('quando o código tira o tipo que a IA inventou, a IA vê a consulta corrig
   const errada = await perguntar(modelo, 'Quantos casos são da Carga Norte?')
   expect(JSON.stringify(vistas[1].msgs.slice(2))).not.toContain('avaria_transporte')
   expect(vistas[1].msgs.at(-1)!.content).toContain('todos os tipos')
-  expect(errada).toMatchObject({ semIA: true, texto: expect.stringContaining('Total: 2') })
+  expect(errada).toMatchObject({ semIA: true, texto: 'São 2 casos da Carga Norte, somando todos os tipos de problema.' })
   expect(errada).not.toHaveProperty('total')
   expect(await perguntar(falar(soAvaria, 'São 2 casos da Carga Norte.').modelo, 'Quantos casos são da Carga Norte?')).toMatchObject({ texto: 'São 2 casos da Carga Norte.', semIA: false })
 })
@@ -299,4 +299,20 @@ test('custo de reposição de um tipo que não entra na conta não vira R$ 0,00'
   expect(r!.texto).toMatch(/não entra nesta conta/)
   const todos = await perguntar(falar(repor('todos', { agrupar_por: 'tipo' }), 'Certo.').modelo, 'Quanto custa a reposição por tipo?')
   expect(todos!.linhas.map(l => l.rotulo)).not.toContain('rastreio parado')
+})
+test('valor em risco e custo de reposição não se confundem', async () => {
+  repo = usarRepositorio([...casos, criarCaso({ orderId: 'PED-4', tipo: 'atraso_entrega' })])
+  const pedir = (medida: string, tipo: string) => ({ nome: 'consultar_operacao', args: { medida, tipo } })
+  const conta = async (medida: string, tipo: string, pergunta: string) => {
+    const { modelo, vistas } = falar(pedir(medida, tipo), 'Certo.')
+    return { r: (await perguntar(modelo, pergunta))!, vistas }
+  }
+  expect((await conta('risco', 'atraso_entrega', 'Quanto custa repor os atrasos?')).r.texto).toMatch(/não entra nesta conta/)
+  const custo = await conta('risco', 'avaria_transporte', 'Quanto custa a reposição das avarias?')
+  expect(custo.r.fonte).toContain('custo para repor')
+  expect(JSON.stringify(custo.vistas[1].msgs.slice(2))).not.toContain('risco')
+  const risco = await conta('reposicao', 'avaria_transporte', 'Quanto está em risco com as avarias?')
+  expect(risco.r.fonte).toContain('valor em risco')
+  expect(risco.vistas[1].msgs.at(-1)!.content).toMatch(/Total em risco: R\$/)
+  expect((await conta('casos', 'avaria_transporte', 'Quantas avarias pedem reposição?')).r.fonte).toMatch(/^2 casos com tipo: avaria$/)
 })

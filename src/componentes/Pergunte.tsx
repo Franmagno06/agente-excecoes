@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react'
 import type { Contexto } from '@/chat/prontas'
 import type { RespostaDoChat } from '@/chat/responder'
+import { LIMITE_DIARIO } from '@/dados/repositorio'
 import { reais } from '@/politica/valores'
 import { Barras } from './Barras'
 import { inteiro } from './textos'
@@ -62,6 +63,7 @@ export function Pergunte({ contexto, prontas, exemplo, titulo }: { contexto: Con
         <input id={campo} name="pergunta" value={texto} maxLength={300} placeholder={`${exemplo}…`} autoComplete="off" onChange={e => setTexto(e.target.value)} />
         <button className="link" disabled={esperando || !texto.trim()}>Enviar</button>
       </form>
+      <p className="limite">Até {LIMITE_DIARIO.pergunta} perguntas com IA por visitante, por dia, somando todas as telas.</p>
     </section>
   )
 }
