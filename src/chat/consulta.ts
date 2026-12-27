@@ -15,9 +15,10 @@ export const DIMENSOES = Object.keys(LER) as [Dimensao, ...Dimensao[]]
 export const MEDIDAS = ['casos', 'risco', 'reposicao'] as const
 export type Consulta = { medida: (typeof MEDIDAS)[number]; filtros: Partial<Record<Dimensao, string>>; agruparPor?: Dimensao }
 export type Linha = { rotulo: string; valor: number }
-export type Resultado = { linhas: Linha[]; total: number; fonte: string }
+/** semConta: há casos, mas nenhum de um tipo que entra no custo de reposição. */
+export type Resultado = { linhas: Linha[]; total: number; fonte: string; semConta?: boolean }
 
-const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('_', ' ').trim().toLowerCase()
+export const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('_', ' ').trim().toLowerCase()
 
 const SIGLAS: Record<string, string> = {
   acre: 'ac', alagoas: 'al', amapa: 'ap', amazonas: 'am', bahia: 'ba', ceara: 'ce', 'distrito federal': 'df', 'espirito santo': 'es', goias: 'go',
@@ -25,6 +26,11 @@ const SIGLAS: Record<string, string> = {
   'rio de janeiro': 'rj', 'rio grande do norte': 'rn', 'rio grande do sul': 'rs', rondonia: 'ro', roraima: 'rr', 'santa catarina': 'sc', 'sao paulo': 'sp', sergipe: 'se', tocantins: 'to',
 }
 const ESTADOS = new Set(Object.values(SIGLAS))
+/** Sigla e nome do estado, sem acento: "SP" e "São Paulo" dão ["sp", "sao paulo"]. */
+export const nomesDoEstado = (uf: string) => {
+  const sigla = SIGLAS[simples(uf)] ?? simples(uf)
+  return [sigla, ...Object.keys(SIGLAS).filter(nome => SIGLAS[nome] === sigla)]
+}
 
 export const nomeDaDimensao = (d: Dimensao) => (d === 'maquina' ? 'máquina' : d === 'uf' ? 'estado' : d)
 const nomeDoValor = (d: Dimensao, v: string) => {
@@ -58,14 +64,19 @@ export function consultarOperacao(casos: Caso[], { medida, filtros, agruparPor }
     }
     escolhidos = escolhidos.filter(tem)
   }
-  const reais = escolhidos.filter(c => !c.falsoAtraso)
-  const falsos = escolhidos.length - reais.length
+  const semFalsos = escolhidos.filter(c => !c.falsoAtraso)
+  const falsos = escolhidos.length - semFalsos.length
+  // Nos outros tipos, repor depende de cada caso: somar R$ 0,00 pareceria que não custa nada.
+  const reais = medida === 'reposicao' ? semFalsos.filter(c => c.exigeReposicao) : semFalsos
   const medir = { casos: (l: Caso[]) => l.length, risco: riscoTotal, reposicao: somarReposicao }[medida]
+  const semConta = semFalsos.length > 0 && !reais.length
+  const contados = semConta ? semFalsos : reais
   const linhas = agruparPor ? agrupar(reais, agruparPor).map(([rotulo, grupo]) => ({ rotulo: nomeDoValor(agruparPor, rotulo), valor: medir(grupo) })) : []
   if (agruparPor !== 'semana') linhas.sort((a, b) => b.valor - a.valor)
   return {
-    linhas: linhas.slice(0, LIMITE), total: medir(reais),
-    fonte: `${reais.length.toLocaleString('pt-BR')} ${reais.length === 1 ? 'caso' : 'casos'}${pares.length ? ` com ${pares.map(([d, v]) => `${nomeDaDimensao(d)}: ${nomeDoValor(d, v)}`).join(', ')}` : ' da fila'}`
-      + (falsos ? `, sem contar ${falsos} ${falsos === 1 ? 'falso atraso' : 'falsos atrasos'}` : ''),
+    linhas: linhas.slice(0, LIMITE), total: medir(reais), ...(semConta && { semConta }),
+    fonte: `${contados.length.toLocaleString('pt-BR')} ${contados.length === 1 ? 'caso' : 'casos'}${pares.length ? ` com ${pares.map(([d, v]) => `${nomeDaDimensao(d)}: ${nomeDoValor(d, v)}`).join(', ')}` : ' da fila'}`
+      + (falsos ? `, sem contar ${falsos} ${falsos === 1 ? 'falso atraso' : 'falsos atrasos'}` : '')
+      + (contados.length < semFalsos.length ? ', só dos tipos que sempre pedem reposição' : ''),
   }
 }

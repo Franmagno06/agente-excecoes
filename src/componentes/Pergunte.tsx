@@ -15,6 +15,7 @@ export function Pergunte({ contexto, prontas, exemplo, titulo }: { contexto: Con
   const [texto, setTexto] = useState('')
   const [esperando, setEsperando] = useState(false)
   const trava = useRef(false)
+  const caixa = useRef<HTMLElement>(null)
   const campo = useId()
 
   async function perguntar(pergunta: string) {
@@ -33,7 +34,7 @@ export function Pergunte({ contexto, prontas, exemplo, titulo }: { contexto: Con
 
   const restantes = prontas.filter(p => !trocas.some(t => t.pergunta === p))
   return (
-    <section className={titulo ? 'pergunte' : 'pergunte cartao'} aria-label={titulo ?? 'Conversa'}>
+    <section ref={caixa} tabIndex={-1} className={titulo ? 'pergunte' : 'pergunte cartao'} aria-label={titulo ?? 'Conversa'}>
       {titulo && <h3>{titulo}</h3>}
       <div className="conversa" aria-live="polite" aria-busy={esperando}>
         {trocas.map((t, i) => (
@@ -53,7 +54,7 @@ export function Pergunte({ contexto, prontas, exemplo, titulo }: { contexto: Con
       </div>
       {restantes.length > 0 && (
         <div className="prontas">
-          {restantes.map(p => <button key={p} type="button" className="botao" disabled={esperando} onClick={() => perguntar(p)}>{p}</button>)}
+          {restantes.map(p => <button key={p} type="button" className="botao" disabled={esperando} onClick={() => { caixa.current?.focus({ preventScroll: true }); perguntar(p) }}>{p}</button>)}
         </div>
       )}
       <form onSubmit={e => { e.preventDefault(); perguntar(texto) }}>

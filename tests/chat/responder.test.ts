@@ -272,3 +272,31 @@ test('quando o código tira o tipo que a IA inventou, a IA vê a consulta corrig
   expect(errada).not.toHaveProperty('total')
   expect(await perguntar(falar(soAvaria, 'São 2 casos da Carga Norte.').modelo, 'Quantos casos são da Carga Norte?')).toMatchObject({ texto: 'São 2 casos da Carga Norte.', semIA: false })
 })
+test('o tipo escolhido pela IA só sai quando toda a pergunta é conhecida', async () => {
+  const com = (tipo: string, filtros = {}) => ({ nome: 'consultar_operacao', args: { medida: 'casos', tipo, filtros } })
+  const fonte = async (pergunta: string, fala: Fala, anterior?: string) =>
+    (await responder(pergunta, { tipo: 'livre' }, { modelo: falar(fala, 'Certo.').modelo, repo, sessao: ANA }, anterior))!.fonte
+  for (const p of ['Quantos pedidos chegaram com dano?', 'Quantos pedidos estão parados?', 'Quantos pedidos vieram sem um item?', 'Quantos casos de caixa aberta?'])
+    expect(await fonte(p, com('avaria_transporte')), p).toContain('tipo: avaria')
+  for (const [p, filtros] of [['Quantos casos há em Pernambuco?', { uf: 'PE' }], ['Quantos pedidos com problema temos na Carga Norte?', { transportadora: 'carga norte' }], ['Quantos casos temos em SP?', { uf: 'São Paulo' }]] as const) {
+    repo = usarRepositorio([criarCaso({ orderId: 'A', tipo: 'avaria_transporte', transportadora: 'Carga Norte', uf: 'PE' }), criarCaso({ orderId: 'B', tipo: 'avaria_transporte', uf: 'SP' })])
+    expect(await fonte(p, com('avaria_transporte', filtros), 'Quantas avarias temos?'), p).not.toContain('tipo:')
+  }
+  // Começando com "E", a pergunta continua o assunto da anterior.
+  expect(await fonte('E quantos casos em SP?', com('avaria_transporte', { uf: 'SP' }), 'Quantas avarias temos?')).toContain('tipo: avaria')
+})
+test('pedido citado na pergunta e fora da fila do dia recebe essa resposta, sem depender da IA', async () => {
+  const { modelo } = falar({ nome: 'consultar_pedido', args: { pedido: 'ped-0400' } })
+  const r = await perguntar(modelo, 'Quanto está em risco no pedido PED-0400?')
+  expect(r!.texto).toMatch(/^O pedido PED-0400 não está na fila de hoje/)
+  expect(r!.linhas).toEqual([])
+})
+test('custo de reposição de um tipo que não entra na conta não vira R$ 0,00', async () => {
+  repo = usarRepositorio([...casos, criarCaso({ orderId: 'PED-3', tipo: 'extravio' }), criarCaso({ orderId: 'PED-4', tipo: 'rastreio_parado' })])
+  const repor = (tipo: string, extra = {}) => ({ nome: 'consultar_operacao', args: { medida: 'reposicao', tipo, ...extra } })
+  const r = await perguntar(falar(repor('rastreio_parado'), 'Custa R$ 0,00.').modelo, 'Quanto custa repor os rastreios parados?')
+  expect(r!.texto).not.toContain('R$ 0,00')
+  expect(r!.texto).toMatch(/não entra nesta conta/)
+  const todos = await perguntar(falar(repor('todos', { agrupar_por: 'tipo' }), 'Certo.').modelo, 'Quanto custa a reposição por tipo?')
+  expect(todos!.linhas.map(l => l.rotulo)).not.toContain('rastreio parado')
+})
