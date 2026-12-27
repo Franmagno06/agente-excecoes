@@ -3,7 +3,7 @@ import { NOME_DA_SITUACAO, NOME_DO_TIPO } from '@/componentes/textos'
 import type { EstadoFinal, Passo, Repositorio } from '@/dados/repositorio'
 import { DATA_REFERENCIA, DIAS_PARA_REPOR_PEDIDO_PARADO } from '@/dominio/config'
 import type { Caso } from '@/dominio/tipos'
-import { ACOES, acoesAceitas, avaliar, conferir, NOME_DA_ACAO, podeReporParado, REPOR, type Acao, type Proposta } from '@/politica/avaliar'
+import { ACOES, acoesAceitas, avaliar, conferir, NOME_DA_ACAO, podeReporParado, REPOR, type Proposta } from '@/politica/avaliar'
 import { prometeData, prometeDesconto, prometeReembolso, valoresDesconhecidos } from '@/politica/valores'
 import { CONSULTAS, executarConsulta } from './ferramentas'
 import { SemCota, type Ferramenta, type MensagemModelo, type Modelo } from './groq'
@@ -96,20 +96,10 @@ const NOMES: Record<string, string> = { ...NOME_DO_TIPO, ...NOME_DA_SITUACAO, ..
 /** O modelo às vezes copia o nome interno, como "devolvido_transportadora". */
 const semNomeInterno = (texto: string) => texto.replace(/[a-z]+(?:_[a-z]+)+/g, nome => NOMES[nome]?.toLowerCase() ?? nome.replaceAll('_', ' '))
 
-/** A instrução já pede desculpas ao cliente, mas o modelo esquece. Endereço e pagamento não são falha da loja. */
-function comDesculpas(caso: Caso, acao: Acao, texto: string) {
-  if (!texto || acao === 'cobrar_transportadora' || caso.tipo === 'endereco_divergente' || caso.tipo === 'pagamento_pendente'
-    || /desculp|lament|sentimos/i.test(texto)) return texto
-  const [antes, depois] = texto.split(caso.orderId, 2)
-  const fim = depois?.match(/[.!?](?=\s|$)/)
-  const corte = fim ? antes.length + caso.orderId.length + fim.index! + 1 : texto.length
-  return `${texto.slice(0, corte)} Pedimos desculpas pelo transtorno.${texto.slice(corte)}`
-}
-
-function lerProposta(caso: Caso, argumentos: string): Proposta | null {
+function lerProposta(argumentos: string): Proposta | null {
   try {
     const { trocar_lote, ...resto } = Tratativa.parse(JSON.parse(argumentos))
-    return { ...resto, motivo: semNomeInterno(semTempoParado(resto.motivo)), mensagem: comDesculpas(caso, resto.acao, semNomeInterno(semTempoParado(semPressa(resto.mensagem)))), ...(trocar_lote && { trocarLote: true }) }
+    return { ...resto, motivo: semNomeInterno(semTempoParado(resto.motivo)), mensagem: semNomeInterno(semTempoParado(semPressa(resto.mensagem))), ...(trocar_lote && { trocarLote: true }) }
   } catch {
     return null
   }
@@ -174,7 +164,7 @@ export async function* investigar(
       continue
     }
 
-    const proposta = feitas.size && pedido?.function.name === AGIR.nome ? lerProposta(caso, pedido.function.arguments) : null
+    const proposta = feitas.size && pedido?.function.name === AGIR.nome ? lerProposta(pedido.function.arguments) : null
     if (!proposta) {
       tentativas++
       responder(feitas.size
