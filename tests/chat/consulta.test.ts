@@ -43,3 +43,9 @@ test('a fonte e as linhas usam nomes escritos como na tela', () => {
   expect(consultarOperacao([falha], { medida: 'casos', filtros: { tipo: 'falha personalizacao', maquina: 'IMP-02' }, agruparPor: 'tipo' }))
     .toMatchObject({ fonte: '1 caso com tipo: personalização, máquina: IMP-02', linhas: [{ rotulo: 'personalização', valor: 1 }] })
 })
+test('o estado pode vir pelo nome, e uma combinação sem casos vale zero, não erro', () => {
+  expect(certo({ medida: 'casos', filtros: { uf: 'São Paulo' } })).toMatchObject({ total: 3, fonte: expect.stringContaining('estado: SP') })
+  expect(certo({ medida: 'casos', filtros: { tipo: 'avaria transporte', transportadora: 'Carga Norte', uf: 'PE' } })).toMatchObject({ total: 0, linhas: [] })
+  expect(certo({ medida: 'casos', filtros: { uf: 'Roraima' } }).total).toBe(0)
+  expect(consultarOperacao(casos, { medida: 'casos', filtros: { uf: 'ZZ' } })).toHaveProperty('erro')
+})

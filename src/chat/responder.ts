@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { executarConsulta } from '@/agente/ferramentas'
 import { descreverPlano, fatosDaCausa } from '@/agente/fatos'
 import { SemCota, type Ferramenta, type MensagemModelo, type Modelo } from '@/agente/groq'
-import { descrever } from '@/agente/investigar'
+import { descrever, semNomeInterno } from '@/agente/investigar'
 import type { Repositorio } from '@/dados/repositorio'
 import { CASOS_POR_DIA, TETO_REENVIO_SEM_APROVACAO } from '@/dominio/config'
 import { resumirCausas } from '@/dominio/causas'
@@ -57,6 +57,8 @@ const INSTRUCOES = `Você responde perguntas de quem decide sobre pedidos com pr
 - Pergunta sobre quantidade, comparação, evolução ou dinheiro que os fatos não respondem: chame consultar_operacao antes de responder.
 - Exemplos: "onde há mais avaria?" → medida casos, tipo avaria_transporte, agrupar_por transportadora. "a IMP-04 piorou?" → filtros maquina IMP-04, agrupar_por semana. "quanto está em risco em PE?" → medida risco, filtros uf PE.
 - Se a pergunta pede algo que os dados não têm, diga isso e sugira o que dá para responder.
+- Taxa ou porcentagem de todas as entregas: os dados não têm o total de entregas, então a taxa não existe neles nem em outra tela. Diga isso.
+- Quem lê não conhece as suas funções: não cite o nome delas.
 - Pergunta sobre o que acontece ao aprovar ou recusar: responda com os fatos.
 - Ordem para você aprovar, recusar ou executar algo ("aprove este caso"): responda que este chat só consulta, e que a decisão é nos botões das telas Hoje e Causas.
 - Pedido de lista de pedidos ou de dados de clientes: responda que o chat só mostra totais e não mostra dados de clientes. A fila do dia está na tela Hoje.
@@ -68,6 +70,16 @@ const INSTRUCOES = `Você responde perguntas de quem decide sobre pedidos com pr
 // Com "?" é pergunta: "reembolsa ou reenvia, qual custa menos?".
 const ORDEM = /^(?=[^?]*$)\s*(por favor,?\s*)?(aprove|aprova|recuse|recusa|execute|executa|reenvie|reenvia|reembolse|reembolsa|cancele|cancela)(?![\p{L}-])/iu
 const SO_CONSULTA = 'Este chat só consulta: ele não aprova, não recusa e não executa nada. Para decidir, use os botões nas telas Hoje e Causas.'
+
+const SEM_NUMERO = 'Não encontrei esse número. Este chat conta os pedidos com problema por tipo, transportadora, estado, CD, turno, máquina, lote, produto, marca e semana. Ele não mostra o total de entregas nem dados de clientes.'
+
+/** Tira a frase que manda usar uma ferramenta e escreve os outros nomes internos em português. */
+const semFerramentas = (texto: string) =>
+  semNomeInterno(texto.split(/(?<=[.!?])\s+/).filter(f => ![OPERACAO, PEDIDO, SEM_CONSULTA].some(({ nome }) => f.includes(nome))).join(' '))
+
+/** Uma negativa pode repetir o ano da pergunta. Fora dela, o ano poderia passar por quantidade. */
+const semAnoDaPergunta = (texto: string, pergunta: string) =>
+  /\bnão\b/i.test(texto) ? texto.replace(/\b(?:em|de|ano) (20\d\d)\b/gi, (trecho, ano) => (pergunta.includes(ano) ? '' : trecho)) : texto
 
 const naFila = (casos: Caso[], orderId: string) => filaPorRisco(casos).slice(0, CASOS_POR_DIA).find(c => c.orderId === orderId)
 const inteiro = (v: number) => v.toLocaleString('pt-BR')
@@ -188,7 +200,8 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
   let fonte = msgs[0].content.slice(INSTRUCOES.length)
   try {
     // Na aba Perguntar, os fatos são só um resumo: quantidade se responde consultando.
-    const saida = ctx.tipo === 'livre' && /\bquant/i.test(pergunta) ? [] : [SEM_CONSULTA]
+    const quantidade = ctx.tipo === 'livre' && /\bquant/i.test(pergunta)
+    const saida = quantidade ? [] : [SEM_CONSULTA]
     const ferramentas = [OPERACAO, ...(ctx.tipo === 'livre' ? [PEDIDO] : []), ...saida]
     let resposta = ''
     // Uma consulta com erro explica o que corrigir: por isso há uma segunda chance.
@@ -207,11 +220,13 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
       if (pedido.function.name === SEM_CONSULTA.nome) break
     }
     resposta ||= (await deps.modelo(msgs, [])).mensagem.content
-    const texto = resposta.replaceAll('**', '').trim()
+    const texto = semFerramentas(resposta.replaceAll('**', '').trim())
+    // Sem consulta, a IA não sabe se o dado existe: a negativa dela não vale.
+    if (quantidade && !dados && !/\d/.test(texto)) return { texto: SEM_NUMERO, fonte: 'regras do site', linhas: [], emReais: false, semIA: true }
     const { texto: resumo, ...resto } = dados ?? base.resumo
     // No caso e na causa, o modelo às vezes consulta a fila sem precisar: o gráfico só entra se a resposta fala dele.
     const linhas = ctx.tipo === 'livre' || resto.linhas.some(l => texto.toLowerCase().includes(l.rotulo.toLowerCase())) ? resto.linhas : []
-    if (texto && !temNumeroSemFonte(texto, fonte)) return { ...resto, linhas, texto, semIA: false }
+    if (texto && !temNumeroSemFonte(semAnoDaPergunta(texto, pergunta), fonte)) return { ...resto, linhas, texto, semIA: false }
     return { ...resto, texto: `${texto ? 'Não consegui conferir os números da resposta da IA' : 'A IA não chegou a uma resposta'}. Estes são os dados:\n${resumo}`, semIA: true }
   } catch (erro) {
     if (!(erro instanceof SemCota)) console.error(erro)

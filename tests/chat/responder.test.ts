@@ -218,3 +218,26 @@ test('no caso que já aguarda alguém, o chat não diz que o agente age sozinho'
   expect(vistas[0].msgs[0].content).not.toMatch(/age sozinho/)
   expect(vistas[0].msgs[0].content).toMatch(/já aguarda o cliente.*só uma pessoa pode aprovar/)
 })
+const CONSULTA_INVALIDA = { nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'avaria' } }
+test('sem consulta que funcione, uma quantidade não vira "os dados não mostram"', async () => {
+  const negativa = 'Os dados não mostram avarias por estado.'
+  for (const falas of [[negativa], [CONSULTA_INVALIDA, CONSULTA_INVALIDA, negativa]]) {
+    const r = await perguntar(falar(...falas).modelo, 'Quantas avarias temos em SP?')
+    expect(r!.texto).toMatch(/^Não encontrei esse número/)
+    expect(r!.texto).toMatch(/estado/)
+  }
+  // O resumo da fila já traz alguns totais: responder com eles continua valendo.
+  expect((await perguntar(falar('São 2 casos na fila.').modelo, 'Quantos casos há?'))!.texto).toBe('São 2 casos na fila.')
+})
+test('nome interno do sistema não aparece na resposta', async () => {
+  const r = await perguntar(falar('Os dados não têm essa taxa. Use a função consultar_operacao para obter a taxa.').modelo, 'Qual é a taxa de atraso?')
+  expect(r!.texto).toBe('Os dados não têm essa taxa.')
+  expect((await perguntar(falar('O tipo é avaria_transporte.').modelo, 'Qual é o tipo?'))!.texto).toBe('O tipo é avaria.')
+  expect((await perguntar(falar('Use consultar_operacao.').modelo, 'Quantos por cento das entregas atrasam?'))!.texto).toMatch(/não mostra o total de entregas/)
+})
+test('a negativa pode repetir o ano da pergunta, mas o ano não vira quantidade', async () => {
+  const lucro = 'Os dados não mostram o lucro da empresa em 2025.'
+  expect(await perguntar(falar(lucro).modelo, 'Qual foi o lucro da empresa em 2025?')).toMatchObject({ texto: lucro, semIA: false })
+  for (const [texto, pergunta] of [[lucro, 'Qual foi o lucro?'], ['Em 2025 foram 2 casos.', 'E em 2025?'], ['Não, são 2025 avarias.', 'São 2025 avarias?']])
+    expect((await perguntar(falar(texto).modelo, pergunta))!.semIA).toBe(true)
+})

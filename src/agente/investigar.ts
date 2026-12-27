@@ -96,7 +96,7 @@ const afirmaEstoque = (caso: Caso, texto: string) =>
 
 const NOMES: Record<string, string> = { ...NOME_DO_TIPO, ...NOME_DA_SITUACAO, ...NOME_DA_ACAO }
 /** O modelo às vezes copia o nome interno, como "devolvido_transportadora". */
-const semNomeInterno = (texto: string) => texto.replace(/[a-z]+(?:_[a-z]+)+/g, nome => NOMES[nome]?.toLowerCase() ?? nome.replaceAll('_', ' '))
+export const semNomeInterno = (texto: string) => texto.replace(/[a-z]+(?:_[a-z]+)+/g, nome => NOMES[nome]?.toLowerCase() ?? nome.replaceAll('_', ' '))
 
 /** A instrução já pede o número do pedido, mas o modelo às vezes esquece. */
 const comNumero = (texto: string, numero: string) =>

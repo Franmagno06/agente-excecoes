@@ -19,6 +19,13 @@ export type Resultado = { linhas: Linha[]; total: number; fonte: string }
 
 const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('_', ' ').trim().toLowerCase()
 
+const SIGLAS: Record<string, string> = {
+  acre: 'ac', alagoas: 'al', amapa: 'ap', amazonas: 'am', bahia: 'ba', ceara: 'ce', 'distrito federal': 'df', 'espirito santo': 'es', goias: 'go',
+  maranhao: 'ma', 'mato grosso': 'mt', 'mato grosso do sul': 'ms', 'minas gerais': 'mg', para: 'pa', paraiba: 'pb', parana: 'pr', pernambuco: 'pe', piaui: 'pi',
+  'rio de janeiro': 'rj', 'rio grande do norte': 'rn', 'rio grande do sul': 'rs', rondonia: 'ro', roraima: 'rr', 'santa catarina': 'sc', 'sao paulo': 'sp', sergipe: 'se', tocantins: 'to',
+}
+const ESTADOS = new Set(Object.values(SIGLAS))
+
 export const nomeDaDimensao = (d: Dimensao) => (d === 'maquina' ? 'máquina' : d === 'uf' ? 'estado' : d)
 const nomeDoValor = (d: Dimensao, v: string) => {
   const tipo = d === 'tipo' && TIPOS.find(t => simples(t) === simples(v))
@@ -36,18 +43,20 @@ function agrupar(casos: Caso[], dimensao: Dimensao) {
 
 /** Só devolve totais: nenhum pedido ou cliente aparece aqui. Falsos atrasos ficam de fora. */
 export function consultarOperacao(casos: Caso[], { medida, filtros, agruparPor }: Consulta): Resultado | { erro: string } {
-  const pares = Object.entries(filtros) as [Dimensao, string][]
+  const pares = (Object.entries(filtros) as [Dimensao, string][])
+    .map(([d, v]): [Dimensao, string] => [d, d === 'uf' ? (SIGLAS[simples(v)] ?? v).toUpperCase() : v])
   for (const d of [...pares.map(p => p[0]), ...(agruparPor ? [agruparPor] : [])])
     if (!DIMENSOES.includes(d)) return { erro: `Os dados não têm "${d}". Existem: ${DIMENSOES.join(', ')}.` }
 
   let escolhidos = casos
   for (const [d, valor] of pares) {
-    const restantes = escolhidos.filter(c => simples(LER[d](c) ?? '') === simples(valor))
-    if (!restantes.length) {
+    const tem = (c: Caso) => simples(LER[d](c) ?? '') === simples(valor)
+    // Valor que existe, mas sem casos nesta combinação, é zero. Só o valor desconhecido é erro.
+    if (!casos.some(tem) && !(d === 'uf' && ESTADOS.has(simples(valor)))) {
       const opcoes = agrupar(casos, d).sort((a, b) => b[1].length - a[1].length).map(g => g[0]).slice(0, 12)
-      return { erro: `Nenhum caso com ${d} "${valor}" e os outros filtros. Exemplos de ${d}: ${opcoes.join(', ')}.` }
+      return { erro: `Nenhum caso com ${d} "${valor}". Exemplos de ${d}: ${opcoes.join(', ')}.` }
     }
-    escolhidos = restantes
+    escolhidos = escolhidos.filter(tem)
   }
   const reais = escolhidos.filter(c => !c.falsoAtraso)
   const falsos = escolhidos.length - reais.length
