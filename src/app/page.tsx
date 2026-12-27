@@ -220,16 +220,16 @@ function tracos(marcas: string, qual: string, porDia: number) {
 }
 
 async function Mapa() {
-  const { marcas, porDia, entrePrimeiros, risco, chegada } = await montarAbertura(repositorio())
+  const { marcas, porDia, arriscados, entrePrimeiros, risco, chegada } = await montarAbertura(repositorio())
   const altura = (Math.ceil(marcas.length / COLUNAS) + 1) * PASSO - 3
   return (
     <figure className="mapa">
-      <svg viewBox={`0 0 ${COLUNAS * PASSO - 3} ${altura}`} role="img" aria-label={`${inteiro(marcas.length)} pedidos na ordem de chegada. Só ${entrePrimeiros} dos ${porDia} mais arriscados estão entre os ${porDia} primeiros.`}>
+      <svg viewBox={`0 0 ${COLUNAS * PASSO - 3} ${altura}`} role="img" aria-label={`${inteiro(marcas.length)} pedidos na ordem de chegada. Só ${entrePrimeiros} dos ${arriscados} mais arriscados estão entre os ${porDia} primeiros.`}>
         <path d={tracos(marcas, '0', porDia)} className="comum" />
         <path d={tracos(marcas, '1', porDia)} className="arriscado" />
       </svg>
       <figcaption>
-        Cada quadrado é um dos {inteiro(marcas.length)} pedidos, na ordem em que chegou. Os {porDia} amarelos são os de maior risco de perda, e o time trata {porDia} por dia.
+        Cada quadrado é um dos {inteiro(marcas.length)} pedidos, na ordem em que chegou. Os {arriscados} amarelos são os de maior risco de perda, e o time trata {porDia} por dia.
         Pela ordem de chegada, o primeiro dia fica nas linhas separadas no topo: só {entrePrimeiros} amarelos e {mil(chegada)} em risco. Pelo Destrava, todos eles e {mil(risco)}.
       </figcaption>
     </figure>

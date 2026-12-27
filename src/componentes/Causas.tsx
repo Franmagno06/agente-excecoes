@@ -7,8 +7,9 @@ import type { PainelCausas } from '@/dados/publico'
 import { reais } from '@/politica/valores'
 import { Semanas } from './Barras'
 import { enviar } from './enviar'
+import { useFocoNaDecisao } from './foco'
 import { Pergunte } from './Pergunte'
-import { inteiro, mil, porcento } from './textos'
+import { falsosAtrasos, inteiro, mil, porcento } from './textos'
 
 export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }: { painel: PainelCausas }) {
   const router = useRouter()
@@ -17,6 +18,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
   const [aviso, setAviso] = useState('')
   const detalhe = useRef<HTMLElement>(null)
   const causa = causas.find(c => c.id === escolhida)!
+  const avisarQueAgiu = useFocoNaDecisao(detalhe, `${escolhida} ${causa.decisao}`)
   const focos = causas.filter(c => c.id !== 'prazo')
   const nosFocos = focos.reduce((s, f) => s + f.casos, 0)
   const maior = Math.max(...focos.map(f => f.casos), 1)
@@ -28,6 +30,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
     if (window.matchMedia('(max-width: 900px)').matches) detalhe.current?.scrollIntoView()
   }
   async function decidir(decisao: 'aprovada' | 'recusada' | 'desfazer') {
+    avisarQueAgiu()
     setOcupado(true)
     const erro = await enviar('/api/plano', { foco: causa.id, decisao })
     setAviso(erro ?? '')
@@ -70,7 +73,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
             ))}
             <li>
               <button className="foco prazo" aria-current={escolhida === 'prazo'} onClick={() => abrir('prazo')}>
-                <strong>O prazo está calculado errado</strong><strong>{inteiro(prazo.casos)} falsos atrasos</strong>
+                <strong>O prazo está calculado errado</strong><strong>{falsosAtrasos(prazo.casos)}</strong>
                 <small>O sistema conta dias corridos, mas a promessa ao cliente é em dias úteis.</small>
               </button>
             </li>
@@ -101,7 +104,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
               </div>
               <Pergunte key={causa.id} contexto={{ tipo: 'foco', foco: causa.id }} prontas={DA_CAUSA} exemplo="Pergunte sobre este plano" titulo={causa.decisao ? 'Pergunte sobre este plano' : 'Pergunte antes de aprovar'} />
               <div role="status">
-                {causa.decisao && <div className={`decisao ${causa.decisao === 'aprovada' ? 'verde' : 'neutra'}`}>
+                {causa.decisao && <div className={`decisao ${causa.decisao === 'aprovada' ? 'verde' : 'neutra'}`} tabIndex={-1}>
                   <strong>{causa.decisao === 'aprovada' ? 'Plano aprovado por você' : 'Plano recusado por você'}</strong>
                   <p>{causa.decisao === 'aprovada' ? `Registrado para: ${causa.plano.responsavel} (simulação). Aparece na tela Resultado.` : 'Nada muda no processo. Os casos continuam na fila.'}</p>
                 </div>}

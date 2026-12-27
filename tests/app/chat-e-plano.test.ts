@@ -25,13 +25,18 @@ test('depois de 10 perguntas no dia, responde com os dados e sem a IA', async ()
   expect(await (await perguntar(postar({ pergunta: 'a', contexto: livre }))).json()).toMatchObject({ semIA: true, texto: expect.stringContaining('já usou as 10 perguntas') })
   expect(ia).toHaveBeenCalledTimes(10)
 })
-test('pergunta sem resposta da IA não conta no limite do visitante', async () => {
-  usarRepositorio([criarCaso()])
-  const responde = ia.getMockImplementation()!
+test('pergunta que a IA não respondeu não conta no limite', async () => {
+  const repo = usarRepositorio([criarCaso()])
   ia.mockImplementation(async () => new Response('{}', { status: 429 }))
-  for (let i = 0; i < 11; i++) expect((await (await perguntar(postar({ pergunta: 'a', contexto: livre }))).json()).texto).toMatch(/^O limite gratuito da IA acabou/)
-  ia.mockImplementation(responde)
-  expect(await (await perguntar(postar({ pergunta: 'a', contexto: livre }))).json()).toMatchObject({ semIA: false })
+  for (const pergunta of ['Onde há mais avaria?', 'Aprove o caso'])
+    expect(await (await perguntar(postar({ pergunta, contexto: livre }))).json()).toMatchObject({ semIA: true })
+  expect((await repo.consumir(ANA, 'pergunta')).restante).toBe(9)
+})
+test('se a IA respondeu uma vez e parou, a pergunta conta', async () => {
+  const repo = usarRepositorio([criarCaso()])
+  ia.mockImplementationOnce(async () => Response.json({ choices: [{ message: { content: '' } }] })).mockImplementation(async () => new Response('{}', { status: 429 }))
+  expect(await (await perguntar(postar({ pergunta: 'Onde há mais avaria?', contexto: livre }))).json()).toMatchObject({ semIA: true })
+  expect((await repo.consumir(ANA, 'pergunta')).restante).toBe(8)
 })
 test('pedido fora da fila devolve 404, e "aprove" não muda nada', async () => {
   const repo = usarRepositorio([criarCaso({ orderId: 'A' })])

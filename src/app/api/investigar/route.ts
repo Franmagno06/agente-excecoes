@@ -8,6 +8,8 @@ import { filaPorRisco } from '@/dominio/fila'
 import { recusar, rota } from '../comum'
 
 export const maxDuration = 300
+/** Segundos para todas as chamadas da IA. A folga serve para registrar o resultado antes de a Vercel encerrar a rota. */
+const PRAZO_DA_IA = 240
 
 const linha = (e: Evento) => JSON.stringify(e) + '\n'
 const NDJSON = { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' }
@@ -18,7 +20,11 @@ export const POST = rota(z.object({ orderId: z.string().max(40) }), async (repo,
   const execucao = await repo.iniciar(sessao, orderId)
   if (!execucao) return recusar(409, 'Este caso já foi tratado ou está em andamento.')
 
-  const { ok, restante } = await repo.consumir(sessao, 'caso')
+  const { ok, restante } = await repo.consumir(sessao, 'caso').catch(async erro => {
+    // Sem isto, o caso ficaria preso como em andamento.
+    await repo.concluir(execucao.id, 'falhou', null, 0, null).catch(console.error)
+    throw erro
+  })
   if (!ok) {
     await repo.concluir(execucao.id, 'falhou', null, 0, null)
     const gravacao = await repo.gravacao(orderId)
@@ -36,7 +42,7 @@ export const POST = rota(z.object({ orderId: z.string().max(40) }), async (repo,
         try { if (aberta) saida.enqueue(texto.encode(linha(e))) } catch { aberta = false }
       }
       try {
-        for await (const passo of investigar(caso, execucao.id, { modelo: criarModelo(MODELOS_AGENTE), repo })) enviar({ passo })
+        for await (const passo of investigar(caso, execucao.id, { modelo: criarModelo(MODELOS_AGENTE, { prazo: PRAZO_DA_IA }), repo })) enviar({ passo })
         const final = (await repo.registro(sessao)).find(e => e.id === execucao.id)
         // A gravação cobre a falta da IA. Se ela respondeu sem chegar a uma ação, o visitante tenta de novo.
         const gravacao = final?.estado === 'falhou' && final.passos.at(-1)?.titulo !== SEM_ACAO ? await repo.gravacao(orderId) : null

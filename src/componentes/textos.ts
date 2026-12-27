@@ -20,4 +20,5 @@ export const ETIQUETA: Partial<Record<Estado, [texto: string, classe: string]>> 
 export const mil = (v: number) =>
   `R$\u00a0${(v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0mil`
 export const inteiro = (v: number) => v.toLocaleString('pt-BR')
+export const falsosAtrasos = (n: number) => `${inteiro(n)} ${n === 1 ? 'falso atraso' : 'falsos atrasos'}`
 export const porcento = (v: number) => `${Math.round(v * 100)}%`

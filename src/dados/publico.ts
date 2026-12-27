@@ -133,7 +133,7 @@ export async function montarAbertura(repo: Repositorio) {
   const marcas = filaPorChegada(casos).map(c => (doDia.has(c) ? '1' : '0')).join('')
   const { risco, chegada } = comparar(casos, 1, 1)
   return {
-    marcas, risco, chegada, porDia: CASOS_POR_DIA,
+    marcas, risco, chegada, porDia: CASOS_POR_DIA, arriscados: doDia.size,
     entrePrimeiros: marcas.slice(0, CASOS_POR_DIA).replaceAll('0', '').length,
   }
 }
