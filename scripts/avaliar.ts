@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { criarModelo, MODELOS_AGENTE, MODELOS_CHAT } from '../src/agente/groq'
-import { investigar } from '../src/agente/investigar'
+import { investigar, SEM_ACAO } from '../src/agente/investigar'
 import { responder } from '../src/chat/responder'
 import { casosFicticios } from '../src/dados/ficticios'
 import { criarMemoria } from '../src/dados/memoria'
@@ -18,7 +18,7 @@ async function agente(indice: number): Promise<Linha> {
   const { id } = (await repo.iniciar('avaliacao', caso.orderId))!
   for await (const p of investigar(caso, id, { modelo: criarModelo(MODELOS_AGENTE), repo })) void p
   const [e] = await repo.registro('avaliacao')
-  if (e.estado === 'falhou') throw new Error(e.passos.at(-1)?.titulo)
+  if (e.estado === 'falhou' && e.passos.at(-1)?.titulo !== SEM_ACAO) throw new Error(e.passos.at(-1)?.titulo)
   const acao = e.proposta?.acao
   const consultas = e.passos.filter(p => p.tipo === 'consulta').map(p => p.titulo).join(', ')
   const avisos = e.passos.filter(p => p.tipo === 'aviso').length

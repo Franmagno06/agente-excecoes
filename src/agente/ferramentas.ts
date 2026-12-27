@@ -1,5 +1,6 @@
+import { NOME_DO_TIPO, porcento } from '@/componentes/textos'
 import type { Repositorio } from '@/dados/repositorio'
-import { DIAS_PARA_REPOR_PEDIDO_PARADO, RECEITA_ALTO_VALOR } from '@/dominio/config'
+import { CHANCE_RECOMPRA, DIAS_PARA_REPOR_PEDIDO_PARADO, RECEITA_ALTO_VALOR } from '@/dominio/config'
 import { riscoTotal } from '@/dominio/fila'
 import { NOME_DO_FOCO } from '@/dominio/focos'
 import type { Caso } from '@/dominio/tipos'
@@ -18,15 +19,15 @@ export const CONSULTAS: Ferramenta[] = [
 ]
 
 const centavos = (v: number) => Math.round(v * 100) / 100
-const nomeTipo = (c: Caso) => c.tipo.replaceAll('_', ' ')
+const nomeTipo = (c: Caso) => NOME_DO_TIPO[c.tipo].toLowerCase()
 
 function cliente(caso: Caso, casos: Caso[]): Consulta {
   const { nPedidos, receita, nContatos } = caso.cliente
   const outras = casos.filter(c => c.customerId === caso.customerId && c.orderId !== caso.orderId && !c.falsoAtraso)
-  const faixa = receita > RECEITA_ALTO_VALOR ? 'alto valor, com 70% de chance de recompra' : 'comum, com 28% de chance de recompra'
+  const faixa = receita > RECEITA_ALTO_VALOR ? `de alto valor, com ${porcento(CHANCE_RECOMPRA.altoValor)}` : `comum, com ${porcento(CHANCE_RECOMPRA.comum)}`
   return {
     texto: [
-      `Cliente de ${faixa}. Já fez ${nPedidos} ${nPedidos === 1 ? 'pedido' : 'pedidos'}.`,
+      `Cliente ${faixa} de chance de recompra. Já fez ${nPedidos} ${nPedidos === 1 ? 'pedido' : 'pedidos'}.`,
       `Fez ${nContatos} ${nContatos === 1 ? 'contato' : 'contatos'} com o atendimento em 12 meses.`,
       `Outras exceções abertas: ${outras.length}${outras.length ? ` (${[...new Set(outras.map(nomeTipo))].slice(0, 5).join(', ')})` : ''}.`,
     ].join('\n'),

@@ -42,6 +42,12 @@ test('cliente: diz a faixa sem expor a receita e conta as outras exceções', as
   expect(texto).toMatch(/3 contatos/)
   expect(texto).toMatch(/outras exceções abertas: 1 \(extravio\)/i)
 })
+test('cliente comum e tipos de problema saem em português, sem nome interno', async () => {
+  const { texto } = await consultar('consultar_cliente', caso({}, { receita: 500 }), [caso({ orderId: 'PED-2', tipo: 'falha_personalizacao' })])
+  expect(texto).toMatch(/^Cliente comum, com 28% de chance de recompra\./)
+  expect(texto).toContain('(personalização)')
+  expect((await consultar('buscar_padroes', caso({ tipo: 'endereco_divergente' }))).texto).toContain('(endereço divergente, ')
+})
 test('padrões: identifica o foco e quantos casos ele tem', async () => {
   const foco = { transportadora: 'Rota Express', uf: 'PE' }
   const { texto } = await consultar('buscar_padroes', caso(foco), [caso({ ...foco, orderId: 'PED-2', customerId: 'CLI-2' }), caso({ orderId: 'PED-3' })])

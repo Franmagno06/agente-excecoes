@@ -68,6 +68,14 @@ test.each([[404, 'model_not_found'], [400, 'model_decommissioned']])('modelo ret
   expect((await modelo(msgs, [])).modelo).toBe('reserva')
   expect(usados()).toEqual(['principal', 'reserva'])
 })
+test.each([400, 401, 403, 413, 422, 498])('pedido recusado (%i) passa para a reserva, e o erro final diz o código', async status => {
+  const { modelo, usados } = preparar({ status }, ok())
+  expect((await modelo(msgs, [])).modelo).toBe('reserva')
+  expect(usados()).toEqual(['principal', 'reserva'])
+  const erro = await preparar({ status }, { status }).modelo(msgs, []).catch(e => e)
+  expect(erro).not.toBeInstanceOf(SemCota)
+  expect(erro.message).toContain(`código ${status}`)
+})
 test('espera de zero segundos não vira repetição sem fim', async () => {
   const { modelo, usados } = preparar(...Array(500).fill(limite(0)))
   const r = modelo(msgs, []).catch(e => e)

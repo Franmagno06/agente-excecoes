@@ -30,6 +30,7 @@ export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; e
     if (!chave) throw new Error('Defina GROQ_API_KEY no .env.local.')
     let esperaRestante = opcoes.esperaMaxima ?? 60
     let soFaltouCota = true
+    let codigo = ''
 
     for (const modelo of modelos) {
       for (let falhas = 0; falhas < 2; ) {
@@ -68,11 +69,12 @@ export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; e
         const corpo = await res.json().catch(() => null)
         if (corpo?.error?.code === 'tool_use_failed')
           return { mensagem: { role: 'assistant', content: '' }, modelo, tokens: 0 }
-        if (res.status === 404 || corpo?.error?.code === 'model_decommissioned') {
+        // Recusado (modelo retirado, pedido grande demais): repetir não ajuda, mas a reserva pode aceitar.
+        if (!res.ok) {
           soFaltouCota = false
+          codigo = ` (código ${res.status})`
           break
         }
-        if (!res.ok) throw new Error(`A IA recusou o pedido (código ${res.status}).`)
 
         const m = corpo?.choices?.[0]?.message
         return {
@@ -82,6 +84,6 @@ export function criarModelo(modelos: string[], opcoes: { fetch?: typeof fetch; e
         }
       }
     }
-    throw soFaltouCota ? new SemCota() : new Error('A IA está indisponível no momento.')
+    throw soFaltouCota ? new SemCota() : new Error(`A IA está indisponível no momento${codigo}.`)
   }
 }

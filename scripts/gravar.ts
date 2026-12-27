@@ -1,5 +1,5 @@
 import { criarModelo, MODELOS_AGENTE } from '../src/agente/groq'
-import { investigar } from '../src/agente/investigar'
+import { investigar, SEM_ACAO } from '../src/agente/investigar'
 import { repositorio } from '../src/dados'
 import { criarMemoria } from '../src/dados/memoria'
 import { criarCliente } from '../src/dados/supabase'
@@ -54,6 +54,7 @@ async function principal() {
     const { id } = (await memoria.iniciar(SESSAO, caso.orderId))!
     for await (const p of investigar(caso, id, { modelo, repo: memoria })) console.log(`   [${p.tipo}] ${p.titulo}`)
     const [e] = await memoria.registro(SESSAO)
+    if (e.passos.at(-1)?.titulo === SEM_ACAO) continue // fica pendente para a próxima rodada
     if (e.estado === 'falhou') throw new Error(`Parou em ${caso.orderId}: ${e.passos.at(-1)?.titulo}. Rode de novo quando a cota voltar.`)
     const { error } = await criarCliente(url, chave).from('execucoes').insert({
       sessao: SESSAO, order_id: caso.orderId, estado: e.estado, passos: e.passos, proposta: e.proposta,

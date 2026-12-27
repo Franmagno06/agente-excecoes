@@ -25,6 +25,14 @@ test('depois de 10 perguntas no dia, responde com os dados e sem a IA', async ()
   expect(await (await perguntar(postar({ pergunta: 'a', contexto: livre }))).json()).toMatchObject({ semIA: true, texto: expect.stringContaining('já usou as 10 perguntas') })
   expect(ia).toHaveBeenCalledTimes(10)
 })
+test('pergunta sem resposta da IA não conta no limite do visitante', async () => {
+  usarRepositorio([criarCaso()])
+  const responde = ia.getMockImplementation()!
+  ia.mockImplementation(async () => new Response('{}', { status: 429 }))
+  for (let i = 0; i < 11; i++) expect((await (await perguntar(postar({ pergunta: 'a', contexto: livre }))).json()).texto).toMatch(/^O limite gratuito da IA acabou/)
+  ia.mockImplementation(responde)
+  expect(await (await perguntar(postar({ pergunta: 'a', contexto: livre }))).json()).toMatchObject({ semIA: false })
+})
 test('pedido fora da fila devolve 404, e "aprove" não muda nada', async () => {
   const repo = usarRepositorio([criarCaso({ orderId: 'A' })])
   expect((await perguntar(postar({ pergunta: 'a', contexto: { tipo: 'caso', orderId: 'X' } }))).status).toBe(404)

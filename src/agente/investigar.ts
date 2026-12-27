@@ -1,15 +1,18 @@
 import { z } from 'zod'
+import { NOME_DA_SITUACAO, NOME_DO_TIPO } from '@/componentes/textos'
 import type { EstadoFinal, Passo, Repositorio } from '@/dados/repositorio'
 import { DATA_REFERENCIA, DIAS_PARA_REPOR_PEDIDO_PARADO } from '@/dominio/config'
 import type { Caso } from '@/dominio/tipos'
 import { ACOES, acoesAceitas, avaliar, conferir, NOME_DA_ACAO, podeReporParado, REPOR, type Proposta } from '@/politica/avaliar'
-import { prometeDesconto, valoresDesconhecidos } from '@/politica/valores'
+import { prometeData, prometeDesconto, prometeReembolso, valoresDesconhecidos } from '@/politica/valores'
 import { CONSULTAS, executarConsulta } from './ferramentas'
 import { SemCota, type Ferramenta, type MensagemModelo, type Modelo } from './groq'
 
 const MAX_CHAMADAS = 5
 const MAX_CONSULTAS = 3
 const MAX_TENTATIVAS = 2
+/** A IA respondeu, mas não chegou a uma ação. Diferente de faltar cota: outra tentativa pode dar certo. */
+export const SEM_ACAO = 'Sem ação válida'
 
 const Tratativa = z.object({
   acao: z.enum(ACOES),
@@ -56,6 +59,7 @@ A mensagem:
 - Ao cobrar, o leitor é a transportadora: peça a posição do pedido e a data de entrega. Nas outras ações, o leitor é o cliente, em nome da marca.
 - Português do Brasil, cordial e direta, de 2 a 4 frases, com o número do pedido. Reconheça o problema e diga o próximo passo.
 - Ao cliente, peça desculpas em uma frase curta, menos quando o problema for endereço divergente ou pagamento pendente.
+- Pedido devolvido: quem devolveu foi a transportadora, não o cliente. Diga que a transportadora devolveu o pedido, peça desculpas e peça a confirmação do endereço.
 - Fale como o cliente fala: diga "sem estoque", não "ruptura"; diga "parado", não "exceção".
 - O atraso é em dias úteis: escreva "dias úteis". Ele conta a partir do prazo de entrega: os dados não dizem desde quando o rastreio parou.
 - Não prometa data, rapidez ("o quanto antes") nem compensação. Não cite risco, custos internos, aprovação, inteligência artificial nem sistemas.`
@@ -85,12 +89,17 @@ const semTempoParado = (texto: string) =>
 
 /** Os dados não têm estoque. Só a ruptura informa que ele falta. */
 const afirmaEstoque = (caso: Caso, texto: string) =>
-  caso.tipo !== 'ruptura_pos_venda' && /\bestoque\b/i.test(texto) && !/confirm|verific|se há estoque/i.test(texto)
+  caso.tipo !== 'ruptura_pos_venda' && texto.split(/[.!?]/).some(frase =>
+    /\bestoque\b/i.test(frase) && !/\b(confirm|verific|confer)(ar|ir|e|em|a|ando|indo)\b(?! que)|se há estoque/i.test(frase))
+
+const NOMES: Record<string, string> = { ...NOME_DO_TIPO, ...NOME_DA_SITUACAO, ...NOME_DA_ACAO }
+/** O modelo às vezes copia o nome interno, como "devolvido_transportadora". */
+const semNomeInterno = (texto: string) => texto.replace(/[a-z]+(?:_[a-z]+)+/g, nome => NOMES[nome]?.toLowerCase() ?? nome.replaceAll('_', ' '))
 
 function lerProposta(argumentos: string): Proposta | null {
   try {
     const { trocar_lote, ...resto } = Tratativa.parse(JSON.parse(argumentos))
-    return { ...resto, motivo: semTempoParado(resto.motivo), mensagem: semTempoParado(semPressa(resto.mensagem)), ...(trocar_lote && { trocarLote: true }) }
+    return { ...resto, motivo: semNomeInterno(semTempoParado(resto.motivo)), mensagem: semNomeInterno(semTempoParado(semPressa(resto.mensagem))), ...(trocar_lote && { trocarLote: true }) }
   } catch {
     return null
   }
@@ -186,9 +195,13 @@ export async function* investigar(
     const valorSuspeito = valoresDesconhecidos(proposta.motivo, valores).length > 0 || valoresDesconhecidos(proposta.mensagem, [caso.valor]).length > 0
       || prometeDesconto(proposta.mensagem)
     const estoqueSuspeito = afirmaEstoque(caso, `${proposta.motivo} ${proposta.mensagem}`)
-    const suspeito = valorSuspeito || estoqueSuspeito
+    // À transportadora, pedir uma data não é prometer.
+    const promessaSuspeita = (proposta.acao !== 'reembolsar' && prometeReembolso(proposta.mensagem))
+      || (proposta.acao !== 'cobrar_transportadora' && prometeData(proposta.mensagem, caso.dataPedido))
+    const suspeito = valorSuspeito || estoqueSuspeito || promessaSuspeita
     if (estoqueSuspeito) yield await anotar('aviso', 'Texto para conferir', 'O texto fala em estoque, mas os dados não mostram estoque. Uma pessoa precisa confirmar antes do envio.')
     if (valorSuspeito) yield await anotar('aviso', 'Texto para conferir', 'O texto cita um valor que não veio das consultas ou é interno, ou promete desconto. Uma pessoa precisa revisar antes do envio.')
+    if (promessaSuspeita) yield await anotar('aviso', 'Texto para conferir', 'O texto fala em reembolso ou em data de entrega, e esta ação não garante isso. Uma pessoa precisa revisar antes do envio.')
 
     if (tipo === 'aprovar' || suspeito) {
       yield await anotar('politica', 'Precisa de aprovação', tipo === 'aprovar' ? razao : 'O texto precisa de revisão.')
@@ -199,5 +212,5 @@ export async function* investigar(
     }
     return
   }
-  yield* encerrar('encaminhada', null, 0, 'Encaminhado a uma pessoa', 'O agente não chegou a uma ação válida.')
+  yield* encerrar('falhou', null, 0, SEM_ACAO, 'O agente não chegou a uma ação válida. O caso continua na fila.')
 }

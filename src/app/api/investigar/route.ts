@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { criarModelo, MODELOS_AGENTE } from '@/agente/groq'
-import { investigar } from '@/agente/investigar'
+import { investigar, SEM_ACAO } from '@/agente/investigar'
 import { execucaoPublica, type Evento } from '@/dados/publico'
 import { LIMITE_DIARIO } from '@/dados/repositorio'
 import { CASOS_POR_DIA } from '@/dominio/config'
@@ -38,7 +38,8 @@ export const POST = rota(z.object({ orderId: z.string().max(40) }), async (repo,
       try {
         for await (const passo of investigar(caso, execucao.id, { modelo: criarModelo(MODELOS_AGENTE), repo })) enviar({ passo })
         const final = (await repo.registro(sessao)).find(e => e.id === execucao.id)
-        const gravacao = final?.estado === 'falhou' ? await repo.gravacao(orderId) : null
+        // A gravação cobre a falta da IA. Se ela respondeu sem chegar a uma ação, o visitante tenta de novo.
+        const gravacao = final?.estado === 'falhou' && final.passos.at(-1)?.titulo !== SEM_ACAO ? await repo.gravacao(orderId) : null
         const mostrar = gravacao ?? final
         enviar(mostrar ? { execucao: execucaoPublica(mostrar) } : { erro: 'A demonstração foi reiniciada durante a investigação.' })
         // Só devolve se nenhum modelo respondeu: senão, repetir gastaria a IA sem limite.
