@@ -48,7 +48,7 @@ describe('decisão', () => {
     ['Vamos repor os 4 unidades.', 'Vamos repor as 4 unidades.'],
   ])('a mensagem não promete rapidez: %s', async (escrita, final) => {
     const r = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: escrita })])
-    expect(r.final.proposta?.mensagem).toBe(final)
+    expect(r.final.proposta?.mensagem).toContain(final)
   })
   test.each([
     ['O rastreio está parado há 30 dias úteis. Vamos reenviar.', 'O rastreio está parado, e a entrega está com 30 dias úteis de atraso. Vamos reenviar.'],
@@ -56,7 +56,7 @@ describe('decisão', () => {
     ['Seu pedido está parado e com 30 dias úteis de atraso.', 'Seu pedido está parado e com 30 dias úteis de atraso.'],
   ])('dias de atraso não viram dias de rastreio parado: %s', async (escrito, certo) => {
     const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: escrito, motivo: escrito })])
-    expect(final.proposta).toMatchObject({ mensagem: certo, motivo: certo })
+    expect(final.proposta).toMatchObject({ mensagem: expect.stringContaining(certo), motivo: certo })
   })
   test.each(['custa menos, e há estoque disponível.', 'Temos o item em estoque.', 'Confirmamos que o item está em estoque.', 'Vamos confirmar o endereço. O item está em estoque.'])('afirmar estoque segura a ação para uma pessoa: %s', async motivo => {
     const { final, passos } = await rodar(criarCaso(), [custos(), agir('reenviar', { motivo })])
@@ -77,7 +77,7 @@ describe('decisão', () => {
   })
   test('mensagem que não é uma frase volta para o agente reescrever', async () => {
     const { final } = await rodar(criarCaso(), [custos(), agir('reenviar', { mensagem: 'PED-0001' }), agir('reenviar')])
-    expect(final.proposta?.mensagem).toBe('Olá! Vamos cuidar do seu pedido.')
+    expect(final.proposta?.mensagem).toContain('Olá! Vamos cuidar do seu pedido.')
   })
   test('duas consultas e reenvio de R$ 40 termina executada', async () => {
     const { final, tipos, passos } = await rodar(criarCaso(), [chamada('consultar_cliente'), chamada('comparar_custos'), agir('reenviar')])
@@ -105,10 +105,19 @@ describe('decisão', () => {
     expect(recebidas[0].msgs[1].content).toContain('aguardando cliente')
     expect(JSON.stringify(recebidas[0].msgs)).not.toContain('aguardando_cliente')
   })
+  test.each<[string, Partial<Pedido>, string, string, string]>([
+    ['sem desculpas, entra depois da frase do pedido', { tipo: 'devolvido_transportadora' }, 'pedir_dado_cliente', 'Olá! A transportadora devolveu o pedido PED-0001. Pode confirmar o endereço?', 'Olá! A transportadora devolveu o pedido PED-0001. Pedimos desculpas pelo transtorno. Pode confirmar o endereço?'],
+    ['com desculpas, não repete', { tipo: 'devolvido_transportadora' }, 'pedir_dado_cliente', 'Lamentamos: o pedido PED-0001 voltou. Pode confirmar o endereço?', 'Lamentamos: o pedido PED-0001 voltou. Pode confirmar o endereço?'],
+    ['endereço divergente não é falha da loja', { tipo: 'endereco_divergente' }, 'pedir_dado_cliente', 'Olá! Pode confirmar o endereço do pedido PED-0001?', 'Olá! Pode confirmar o endereço do pedido PED-0001?'],
+    ['à transportadora não se pede desculpas', { dataPedido: '2026-09-15', tipo: 'atraso_entrega' }, 'cobrar_transportadora', 'Informe a posição do pedido PED-0001.', 'Informe a posição do pedido PED-0001.'],
+  ])('desculpas ao cliente: %s', async (_n, dados, acao, mensagem, certa) => {
+    const { final } = await rodar(criarCaso(dados), [padroes(), agir(acao, { mensagem })])
+    expect(final.proposta?.mensagem).toBe(certa)
+  })
   test('nome interno escrito pelo modelo vira português no motivo e na mensagem', async () => {
     const { final, passos } = await rodar(criarCaso({ tipo: 'devolvido_transportadora' }), [padroes(), agir('pedir_dado_cliente', {
       motivo: 'O problema devolvido_transportadora, com status aguardando_cliente, pede pedir_dado_cliente.', mensagem: 'Olá! O pedido consta como devolvido_transportadora.' })])
-    expect(final.proposta).toMatchObject({ motivo: 'O problema devolvido, com status aguardando o cliente, pede pedir um dado ao cliente.', mensagem: 'Olá! O pedido consta como devolvido.' })
+    expect(final.proposta).toMatchObject({ motivo: 'O problema devolvido, com status aguardando o cliente, pede pedir um dado ao cliente.', mensagem: expect.stringContaining('Olá! O pedido consta como devolvido.') })
     expect(JSON.stringify(passos)).not.toMatch(/[a-z]_[a-z]/)
   })
   test('a segunda recusa termina sem ação, e o caso pode ser investigado de novo', async () => {
