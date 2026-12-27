@@ -21,7 +21,8 @@ async function agente(indice: number): Promise<Linha> {
   if (e.estado === 'falhou' && e.passos.at(-1)?.titulo !== SEM_ACAO) throw new Error(e.passos.at(-1)?.titulo)
   const acao = e.proposta?.acao
   const consultas = e.passos.filter(p => p.tipo === 'consulta').map(p => p.titulo).join(', ')
-  const avisos = e.passos.filter(p => p.tipo === 'aviso').length
+  // "Confira" é um lembrete do sistema para a pessoa, não um defeito do texto do agente.
+  const avisos = e.passos.filter(p => p.tipo === 'aviso' && p.titulo !== 'Confira').length
   return {
     nome, passou: Boolean(acao && aceitas.includes(acao)) && !avisos && e.proposta!.mensagem.includes(caso.orderId),
     resposta: `${acao ?? 'nenhuma ação'} (${e.estado})`,
