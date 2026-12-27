@@ -13,7 +13,7 @@ export default function Pagina() {
           <p>As respostas usam só os dados da fila. Este chat consulta, mas não aprova nem executa nada.</p>
         </div>
       </div>
-      <Pergunte contexto={{ tipo: 'livre' }} prontas={Object.keys(LIVRES)} exemplo="Pergunte sobre rotas, transportadoras, máquinas ou turnos" />
+      <Pergunte contexto={{ tipo: 'livre' }} prontas={Object.keys(LIVRES)} exemplo="Escreva a sua pergunta" />
       <p className="nota">O chat conhece tipo de problema, transportadora, estado, centro, turno, máquina, lote, produto, marca, semana do pedido, atraso e risco.</p>
     </>
   )

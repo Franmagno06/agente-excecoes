@@ -15,7 +15,7 @@ export const viewport: Viewport = { themeColor: '#2459a9', colorScheme: 'light' 
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${poppins.variable}`}>
+    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${inter.variable} ${poppins.variable}`}>
       <body>
         <a className="pular" href="#conteudo">Pular para o conteúdo</a>
         <Cabecalho />

@@ -129,7 +129,7 @@ export function Hoje({ painel }: { painel: Painel }) {
 
   function abrir(orderId: string) {
     setSelecionado(orderId)
-    if (window.matchMedia('(max-width: 900px)').matches) painelDoCaso.current?.scrollIntoView({ behavior: 'smooth' })
+    if (window.matchMedia('(max-width: 900px)').matches) painelDoCaso.current?.scrollIntoView()
   }
 
   const passa = (caso: CasoPublico, f: string) =>
@@ -207,7 +207,7 @@ export function Hoje({ painel }: { painel: Painel }) {
         </section>
 
         <div className="lado" ref={painelDoCaso}>
-        <button className="voltar" onClick={() => fila.current?.scrollIntoView({ behavior: 'smooth' })}>↑ Voltar à fila</button>
+        <button className="voltar" onClick={() => fila.current?.scrollIntoView()}>↑ Voltar à fila</button>
         <section className="cartao caso" aria-label="Caso selecionado">
           {atual ? (
             <Caso

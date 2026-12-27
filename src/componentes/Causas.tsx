@@ -25,7 +25,7 @@ export function Causas({ painel: { causas, processo, casoACaso, prazo, total } }
   function abrir(id: typeof escolhida) {
     setEscolhida(id)
     setAviso('')
-    if (window.matchMedia('(max-width: 900px)').matches) detalhe.current?.scrollIntoView({ behavior: 'smooth' })
+    if (window.matchMedia('(max-width: 900px)').matches) detalhe.current?.scrollIntoView()
   }
   async function decidir(decisao: 'aprovada' | 'recusada' | 'desfazer') {
     setOcupado(true)

@@ -4,7 +4,7 @@ import { comparar, filaPorChegada, filaPorRisco, riscoTotal } from '@/dominio/fi
 import { chanceCancelar, motivoCancelamento } from '@/dominio/risco'
 import { TIPOS, type Caso } from '@/dominio/tipos'
 import { NOME_DA_SITUACAO } from '@/componentes/textos'
-import { avaliar, NOME_DA_ACAO } from '@/politica/avaliar'
+import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { reais } from '@/politica/valores'
 import { MINUTOS_ATE_LIBERAR, type Estado, type Execucao, type Passo, type Repositorio } from './repositorio'
 
@@ -131,11 +131,9 @@ export async function montarAbertura(repo: Repositorio) {
   const casos = await repo.todosOsCasos()
   const doDia = new Set(filaPorRisco(casos).slice(0, CASOS_POR_DIA))
   const marcas = filaPorChegada(casos).map(c => (doDia.has(c) ? '1' : '0')).join('')
-  const reenvios = casos.filter(c => c.exigeReposicao)
   const { risco, chegada } = comparar(casos, 1, 1)
   return {
     marcas, risco, chegada, porDia: CASOS_POR_DIA,
     entrePrimeiros: marcas.slice(0, CASOS_POR_DIA).replaceAll('0', '').length,
-    semAprovacao: reenvios.filter(c => avaliar(c, { acao: 'reenviar', motivo: '', mensagem: '', trocarLote: true }).tipo === 'executar').length / (reenvios.length || 1),
   }
 }
