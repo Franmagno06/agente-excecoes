@@ -21,7 +21,7 @@ export function Resultado({ painel: { risco, reposicao, periodos, registro, mens
 
       <dl className="cartao numeros tres">
         <div><dt>em risco: cancelamentos e clientes que não voltam</dt><dd>{mil(risco)}</dd></div>
-        <div><dt>para repor produtos, se tudo for reenviado</dt><dd>{mil(reposicao)}</dd></div>
+        <div><dt>para reenviar o que sempre pede reposição: extravio, avaria, vazamento, item faltante e personalização</dt><dd>{mil(reposicao)}</dd></div>
         <div><dt>protegidos no dia 1, se {porcento(taxa)} dos casos forem resolvidos</dt><dd>{mil(dia1.risco * taxa)}</dd></div>
       </dl>
 

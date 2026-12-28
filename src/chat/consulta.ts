@@ -5,9 +5,12 @@ import { semanaDe } from '@/dominio/prazo'
 import { TIPOS, type Caso } from '@/dominio/tipos'
 
 const LIMITE = 10
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+export const nomeDoMes = (data: string) => MESES[Number(data.slice(5, 7)) - 1]
 const LER = {
   tipo: c => c.tipo.replaceAll('_', ' '), transportadora: c => c.transportadora, uf: c => c.uf, cd: c => c.cd, turno: c => c.turno,
   maquina: c => c.maquina, lote: c => c.lote, produto: c => c.descricao, marca: c => c.marca, semana: c => diaMes(semanaDe(c.dataPedido)),
+  mes: c => nomeDoMes(c.dataPedido), situacao: c => c.status.replaceAll('_', ' '),
 } satisfies Record<string, (c: Caso) => string | null>
 
 export type Dimensao = keyof typeof LER
@@ -20,19 +23,20 @@ export type Resultado = { linhas: Linha[]; total: number; fonte: string; semCont
 
 export const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replaceAll('_', ' ').trim().toLowerCase()
 
-const SIGLAS: Record<string, string> = {
+export const SIGLAS: Record<string, string> = {
   acre: 'ac', alagoas: 'al', amapa: 'ap', amazonas: 'am', bahia: 'ba', ceara: 'ce', 'distrito federal': 'df', 'espirito santo': 'es', goias: 'go',
   maranhao: 'ma', 'mato grosso': 'mt', 'mato grosso do sul': 'ms', 'minas gerais': 'mg', para: 'pa', paraiba: 'pb', parana: 'pr', pernambuco: 'pe', piaui: 'pi',
   'rio de janeiro': 'rj', 'rio grande do norte': 'rn', 'rio grande do sul': 'rs', rondonia: 'ro', roraima: 'rr', 'santa catarina': 'sc', 'sao paulo': 'sp', sergipe: 'se', tocantins: 'to',
 }
-const ESTADOS = new Set(Object.values(SIGLAS))
+export const ESTADOS = new Set(Object.values(SIGLAS))
 /** Sigla e nome do estado, sem acento: "SP" e "São Paulo" dão ["sp", "sao paulo"]. */
 export const nomesDoEstado = (uf: string) => {
   const sigla = SIGLAS[simples(uf)] ?? simples(uf)
   return [sigla, ...Object.keys(SIGLAS).filter(nome => SIGLAS[nome] === sigla)]
 }
 
-export const nomeDaDimensao = (d: Dimensao) => (d === 'maquina' ? 'máquina' : d === 'uf' ? 'estado' : d)
+const NOMES: Partial<Record<Dimensao, string>> = { maquina: 'máquina', uf: 'estado', mes: 'mês', situacao: 'situação' }
+export const nomeDaDimensao = (d: Dimensao) => NOMES[d] ?? d
 const nomeDoValor = (d: Dimensao, v: string) => {
   const tipo = d === 'tipo' && TIPOS.find(t => simples(t) === simples(v))
   return tipo ? NOME_DO_TIPO[tipo].toLowerCase() : v
@@ -58,7 +62,7 @@ export function consultarOperacao(casos: Caso[], { medida, filtros, agruparPor }
   for (const [d, valor] of pares) {
     const tem = (c: Caso) => simples(LER[d](c) ?? '') === simples(valor)
     // Valor que existe, mas sem casos nesta combinação, é zero. Só o valor desconhecido é erro.
-    if (!casos.some(tem) && !(d === 'uf' && ESTADOS.has(simples(valor)))) {
+    if (!casos.some(tem) && !(d === 'uf' && ESTADOS.has(simples(valor))) && !(d === 'tipo' && TIPOS.some(t => simples(t) === simples(valor)))) {
       const opcoes = agrupar(casos, d).sort((a, b) => b[1].length - a[1].length).map(g => g[0]).slice(0, 12)
       return { erro: `Nenhum caso com ${d} "${valor}". Exemplos de ${d}: ${opcoes.join(', ')}.` }
     }

@@ -17,9 +17,9 @@ export type PainelResultado = Awaited<ReturnType<typeof montarResultado>>
 export type Painel = Awaited<ReturnType<typeof montarPainel>>
 
 const RESOLVIDO = new Set<Estado>(['executada', 'aprovada'])
-/** Cobrar a transportadora não entrega o pedido: ele continua em risco até chegar. */
+/** Cobrar ou pedir um dado não resolve o pedido: ele continua em risco até chegar ou até o cliente responder. */
 const emAberto = (c: Caso, e?: ExecucaoPublica) =>
-  !e || !RESOLVIDO.has(e.estado) || (e.proposta?.acao === 'cobrar_transportadora' && !c.dataEntrega)
+  !e || !RESOLVIDO.has(e.estado) || (e.proposta?.acao === 'cobrar_transportadora' && !c.dataEntrega) || e.proposta?.acao === 'pedir_dado_cliente'
 /** Sem cota, a investigação é encerrada antes do primeiro passo. */
 const nemComecou = (e: Execucao) => e.estado === 'falhou' && !e.passos.length
 

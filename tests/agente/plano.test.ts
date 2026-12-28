@@ -55,3 +55,11 @@ test('na ruptura, os fatos trazem os produtos e o custo de reembolsar', () => {
   expect(fatos).toMatch(/Óleo: 2, Sérum: 1/)
   expect(fatos).toMatch(/Reembolsar todos custaria R\$\s150,00/)
 })
+test('o plano do lote diz qual é o produto, para não bloquear outros com o mesmo código', async () => {
+  const doLote = [criarCaso({ tipo: 'vazamento_produto', sku: 'APC-1067', lote: 'L2607-B', descricao: 'Condicionador de exemplo' })]
+  const vago = { correcao: 'Bloquear o estoque do lote L2607-B.', responsavel: 'Estoque' }
+  const certo = { ...vago, correcao: 'Bloquear o condicionador SKU APC-1067 do lote L2607-B.' }
+  const r = await redigirPlano('lote-l2607b', { modelo: falar(vago, certo), casos: doLote })
+  expect(r.plano.correcao).toBe(certo.correcao)
+  expect(r.plano.evidencia).toContain('Condicionador de exemplo')
+})

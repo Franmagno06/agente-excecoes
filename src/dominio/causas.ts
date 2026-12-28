@@ -11,7 +11,7 @@ const FOCOS: Descricao[] = [
   { id: 'noite-cd2', nome: 'Noite do CD2', tipos: ['item_faltante'], grupo: 'dos itens faltantes' },
   { id: 'carga-norte', nome: 'Carga Norte', tipos: ['avaria_transporte'], grupo: 'das avarias' },
   { id: 'imp-02', nome: 'Impressora IMP-02', tipos: ['falha_personalizacao'], grupo: 'das falhas de personalização' },
-  { id: 'lote-l2607b', nome: 'Lote L2607-B', tipos: ['vazamento_produto'], grupo: 'dos vazamentos' },
+  { id: 'lote-l2607b', nome: 'Condicionador do lote L2607-B', tipos: ['vazamento_produto'], grupo: 'dos vazamentos' },
   { id: 'ruptura-kokeshi', nome: 'Ruptura da Kokeshi', tipos: ['ruptura_pos_venda'], grupo: 'das rupturas (compra paga, mas sem estoque)' },
 ]
 export const CAUSAS: [CausaId, ...CausaId[]] = ['prazo', ...FOCOS.map(f => f.id)]

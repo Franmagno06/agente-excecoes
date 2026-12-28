@@ -115,7 +115,7 @@ test('os fatos dizem de que problema é cada foco, para não parecer o total da 
   expect(vistas[0].msgs[0].content).toMatch(/avarias da Carga Norte \(\d+/)
 })
 test('consulta com erro ou resposta vazia ganha uma segunda chance de consultar', async () => {
-  const errada = { nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'todos', filtros: { uf: 'ZZ' } } }
+  const errada = { nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'todos', filtros: { transportadora: 'ZZ' } } }
   for (const primeira of [errada, '']) {
     const { modelo, vistas } = falar(primeira, consultar, 'São 2 casos.')
     expect(await perguntar(modelo)).toMatchObject({ texto: 'São 2 casos.', semIA: false, linhas: [{ valor: 1 }, { valor: 1 }] })
@@ -315,4 +315,51 @@ test('valor em risco e custo de reposição não se confundem', async () => {
   expect(risco.r.fonte).toContain('valor em risco')
   expect(risco.vistas[1].msgs.at(-1)!.content).toMatch(/Total em risco: R\$/)
   expect((await conta('casos', 'avaria_transporte', 'Quantas avarias pedem reposição?')).r.fonte).toMatch(/^2 casos com tipo: avaria$/)
+})
+const consulta = (args: object) => ({ nome: 'consultar_operacao', args: { medida: 'casos', tipo: 'todos', ...args } })
+const continuar = (pergunta: string, anterior: string | undefined, ...falas: Fala[]) =>
+  responder(pergunta, { tipo: 'livre' }, { modelo: falar(...falas).modelo, repo, sessao: ANA }, anterior)
+test('sem consulta que funcione, um número do resumo não passa como resposta', async () => {
+  repo = usarRepositorio([...casos, criarCaso({ orderId: 'PED-3', tipo: 'ruptura_pos_venda' })])
+  expect((await continuar('Quanto custa repor as rupturas?', undefined, '', '', 'São 3 casos.'))!.texto).toMatch(/não entra nesta conta/)
+  expect((await continuar('Quantos pedidos esperam o cliente?', undefined, '', '', 'Não há informação. São 3 casos na fila.'))!.texto).toMatch(/^Não encontrei esse número/)
+  expect((await continuar('De cada 100 entregas da Carga Norte, quantas dão problema?', undefined, '', '', '17 de cada 100.'))!.texto).toMatch(/não mostra o total de entregas/)
+  expect((await continuar('Quantos falsos atrasos existem?', undefined, '', '', 'Existem 0 falsos atrasos.'))!.texto).toBe('Existem 0 falsos atrasos.')
+})
+test('o estado vem da pergunta: o inventado sai, o esquecido entra', async () => {
+  const fonte = async (pergunta: string, filtros: object, anterior?: string) => (await continuar(pergunta, anterior, consulta({ filtros }), 'Certo.'))!.fonte
+  repo = usarRepositorio([criarCaso({ orderId: 'A', tipo: 'avaria_transporte', uf: 'SP', cidade: 'Campinas' }), criarCaso({ orderId: 'B', tipo: 'avaria_transporte', uf: 'PE' })])
+  expect(await fonte('quanto produto quebrado chegou na casa do cliente?', { uf: 'SP' })).toBe('2 casos com tipo: avaria')
+  for (const p of ['e em SP?', 'e em sp?', 'E em São Paulo?']) expect(await fonte(p, {}, 'Quantas avarias temos?'), p).toBe('1 caso com estado: SP, tipo: avaria')
+  // Cidade dos dados e assunto da pergunta anterior justificam o estado que a IA escolheu.
+  expect(await fonte('Quantas avarias em Campinas?', { uf: 'SP' })).toContain('estado: SP')
+  expect(await fonte('Quantas dessas são avarias?', { uf: 'SP' }, 'Quantos casos em SP?')).toContain('estado: SP')
+  // Dois estados, ou a preposição "para", não viram filtro.
+  expect(await fonte('Avarias em SP ou PE?', {})).not.toContain('estado')
+  expect(await fonte('Quais avarias vão para casa?', {})).not.toContain('estado')
+})
+test('palavras do dia a dia levam ao tipo certo', async () => {
+  repo = usarRepositorio([...casos, criarCaso({ orderId: 'R', tipo: 'ruptura_pos_venda' }), criarCaso({ orderId: 'F', tipo: 'item_faltante' })])
+  const tipo = async (pergunta: string, escolhido: string) => (await continuar(pergunta, undefined, consulta({ tipo: escolhido, agrupar_por: 'produto' }), 'Certo.'))!.fonte
+  expect(await tipo('qual produto mais ta faltando no estoque?', 'item_faltante')).toContain('tipo: ruptura')
+  expect(await tipo('qual produto mais chega quebrado?', 'todos')).toContain('tipo: avaria')
+  expect(await tipo('qual produto vem faltando na caixa?', 'todos')).toContain('tipo: item faltante')
+})
+test('quem espera e o mês também são filtros', async () => {
+  repo = usarRepositorio([
+    criarCaso({ orderId: 'A', tipo: 'avaria_transporte', status: 'aguardando_cliente', dataPedido: '2026-08-10', transportadora: 'Veloz Log' }),
+    criarCaso({ orderId: 'B', tipo: 'extravio', status: 'aguardando_cliente', dataPedido: '2026-09-10', transportadora: 'Carga Norte' }),
+    criarCaso({ orderId: 'C', tipo: 'extravio', status: 'aberta', dataPedido: '2026-09-10', transportadora: 'Carga Norte' })])
+  const espera = await continuar('quantos pedido tao parado esperando o cliente respoder', undefined, consulta({ tipo: 'rastreio_parado' }), 'Nenhum.')
+  expect(espera!.fonte).toBe('2 casos com situação: aguardando cliente')
+  const dor = 'qual transportadora ta dando mais dor de cabeça esse mes?'
+  expect((await continuar(dor, undefined, consulta({ tipo: 'avaria_transporte', agrupar_por: 'transportadora' }), 'Certo.'))!.fonte).toBe('2 casos com mês: setembro, por transportadora')
+  expect((await continuar('e em SP?', dor, consulta({ tipo: 'avaria_transporte', agrupar_por: 'transportadora' }), 'Certo.'))!.fonte).toMatch(/^\d casos? com (estado: SP, mês: setembro|mês: setembro, estado: SP), por transportadora$/)
+  expect((await continuar('Quantos casos no mês passado?', undefined, consulta({}), 'É 1 caso.'))!.fonte).toBe('1 caso com mês: agosto')
+})
+test('quando a IA escolhe um tipo que a pergunta não cita, a resposta diz qual foi', async () => {
+  const r = await continuar('Quantos pedidos chegaram com dano?', undefined, consulta({ tipo: 'avaria_transporte' }), 'São 2 casos.')
+  expect(r!.texto).toBe('São 2 casos. Contei só os casos do tipo avaria.')
+  expect(r).not.toHaveProperty('aviso')
+  expect((await continuar('Quantas avarias?', undefined, consulta({ tipo: 'avaria_transporte' }), 'São 2 casos.'))!.texto).toBe('São 2 casos.')
 })

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { enviar } from './enviar'
 
 const TELAS = [['/', 'Início'], ['/hoje', 'Hoje'], ['/causas', 'Causas'], ['/resultado', 'Resultado'], ['/perguntar', 'Perguntar']]
@@ -11,6 +11,13 @@ export function Cabecalho() {
   const caminho = usePathname()
   const dialogo = useRef<HTMLDialogElement>(null)
   const [erro, setErro] = useState<string | null>(null)
+
+  // Um link comum com # cria uma entrada no histórico que o Next ignora ao voltar. O replaceState dele a completa.
+  useEffect(() => {
+    const completar = () => { if (!history.state) history.replaceState(null, '', location.href) }
+    window.addEventListener('hashchange', completar)
+    return () => window.removeEventListener('hashchange', completar)
+  }, [])
 
   async function reiniciar() {
     const falha = await enviar('/api/reiniciar')

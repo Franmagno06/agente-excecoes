@@ -47,5 +47,6 @@ test('o estado pode vir pelo nome, e uma combinação sem casos vale zero, não 
   expect(certo({ medida: 'casos', filtros: { uf: 'São Paulo' } })).toMatchObject({ total: 3, fonte: expect.stringContaining('estado: SP') })
   expect(certo({ medida: 'casos', filtros: { tipo: 'avaria transporte', transportadora: 'Carga Norte', uf: 'PE' } })).toMatchObject({ total: 0, linhas: [] })
   expect(certo({ medida: 'casos', filtros: { uf: 'Roraima' } }).total).toBe(0)
+  expect(certo({ medida: 'casos', filtros: { tipo: 'extravio' } }).total).toBe(0)
   expect(consultarOperacao(casos, { medida: 'casos', filtros: { uf: 'ZZ' } })).toHaveProperty('erro')
 })

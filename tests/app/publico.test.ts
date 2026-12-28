@@ -64,6 +64,15 @@ test('pedido cobrado da transportadora continua nos totais até ser entregue', a
   expect(numeros.pedidos).toBe(1)
   expect(numeros.risco).toBeCloseTo(a.risco)
 })
+test('pedir um dado ao cliente não tira o pedido do risco: ele ainda não respondeu', async () => {
+  const a = criarCaso({ orderId: 'A', tipo: 'endereco_divergente' })
+  const repo = usarRepositorio([a])
+  const e = (await repo.iniciar(ANA, 'A'))!
+  await repo.concluir(e.id, 'executada', { acao: 'pedir_dado_cliente', motivo: 'm', mensagem: 'x' }, 0, 'm')
+  const { numeros } = await montarPainel(repo, ANA)
+  expect(numeros.pedidos).toBe(1)
+  expect(numeros.risco).toBeCloseTo(a.risco)
+})
 test('limpar os falsos atrasos aparece no histórico, só para quem limpou', async () => {
   const repo = usarRepositorio([criarCaso({ orderId: 'F', tipo: 'atraso_entrega', dataEntrega: '2026-09-08' })])
   await repo.limparFalsos(ANA)

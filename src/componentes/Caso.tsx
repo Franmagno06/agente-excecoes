@@ -33,7 +33,7 @@ function Decisao({ valor, execucao: { estado, proposta, custo, passos } }: { val
   const fim = passos.at(-1)?.detalhe
   const [titulo, texto, classe] = {
     aguardando: [`Decisão: ${acao}`, `${politica} Nada é feito sem a sua aprovação.`, 'ambar'],
-    executada: [`Feito pelo agente: ${acao}`, `${politica}${proposta?.acao === 'cobrar_transportadora' ? ' O pedido continua na fila até ser entregue.' : ''}`, 'verde'],
+    executada: [`Feito pelo agente: ${acao}`, `${politica}${proposta?.acao === 'cobrar_transportadora' ? ' O pedido continua na fila até ser entregue.' : proposta?.acao === 'pedir_dado_cliente' ? ' O pedido continua na fila até o cliente responder.' : ''}`, 'verde'],
     aprovada: [`Aprovado por você: ${acao}`, 'Ação registrada.', 'verde'],
     recusada: [`Recusado por você: ${acao}`, 'Nada foi feito. O caso continua na fila.', 'neutra'],
     encaminhada: ['Encaminhado a uma pessoa', proposta?.motivo ?? fim, 'ambar'],
