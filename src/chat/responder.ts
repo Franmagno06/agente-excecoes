@@ -21,8 +21,9 @@ export type RespostaDoChat = { texto: string; fonte: string; linhas: Linha[]; em
 /**
  * total: só quando o código tirou o tipo da consulta. A resposta tem de trazer estes números, ou esta frase entra no lugar.
  * aviso: tipo que a IA escolheu sem a pergunta citar.
+ * somaTudo: a pergunta tem palavra desconhecida e nenhum tipo. "Sumiram" não pode virar o total como se fosse filtro.
  */
-type Dados = { texto: string; fonte: string; linhas: Linha[]; emReais: boolean; total?: string; aviso?: string }
+type Dados = { texto: string; fonte: string; linhas: Linha[]; emReais: boolean; total?: string; aviso?: string; somaTudo?: boolean }
 type Deps = { modelo: Modelo; repo: Repositorio; sessao: string }
 
 const CITA: Record<TipoExcecao, RegExp> = {
@@ -35,14 +36,16 @@ function tipoCitado(pergunta: string): TipoExcecao | undefined {
   const citados = TIPOS.filter(t => CITA[t].test(pergunta))
   return citados.length === 1 ? citados[0] : undefined
 }
-const GERAIS = new Set('quantos quantas quanto qual quais que casos pedidos problema problemas excecoes ha tem temos sao esta estao existem foram e a o as os da do das dos de na no nas nos em com por para pela pelo mais menos total fila dinheiro valor risco transportadora estado uf cd turno maquina impressora lote produto marca semana mes este esse dor cabeca ta dando'.split(' '))
+const GERAIS = new Set('quantos quantas quanto qual quais que casos pedidos problema problemas excecoes ha tem temos sao esta estao existem foram e a o as os da do das dos de na no nas nos em com por para pela pelo mais menos total fila dinheiro valor risco transportadora estado uf cd turno maquina impressora lote produto marca semana mes este esse dor cabeca ta dando caso pedido teve tiveram houve transportadoras estados turnos maquinas impressoras lotes produtos marcas semanas'.split(' '))
 /**
  * "Quantos casos são da Carga Norte?" fala de todos os tipos, mas o modelo às vezes escolhe um.
  * Só vale quando toda palavra é geral ou é um filtro da consulta: "pedidos com dano" pode ser um tipo dito de outro jeito.
  */
-function falaDeTodos(pergunta: string, { uf, ...filtros }: Consulta['filtros']): boolean {
+function falaDeTodos(pergunta: string, filtros: Consulta['filtros']): boolean {
+  return !/^\s*e\b/i.test(pergunta) && /(?<!\p{L})(casos|pedidos|problemas|exce[cç][oõ]es|risco|dor)(?!\p{L})/iu.test(pergunta) && soGerais(pergunta, filtros)
+}
+function soGerais(pergunta: string, { uf, ...filtros }: Consulta['filtros']): boolean {
   let resto = ` ${simples(pergunta).replace(/[^\p{L}\p{N}-]+/gu, ' ')} `
-  if (/^ e /.test(resto) || !/ (casos|pedidos|problemas|excecoes|risco|dor) /.test(resto)) return false
   for (const nome of [...Object.values(filtros).map(simples), ...(uf ? nomesDoEstado(uf) : [])]) resto = resto.replaceAll(` ${nome} `, ' ')
   return resto.trim().split(' ').every(p => GERAIS.has(p))
 }
@@ -226,7 +229,8 @@ async function executar(nome: string, argumentos: string, pergunta: string, ante
   if (typeof r === 'string') return r
   if (!corrigir) {
     const escolhido = livre && !citado && TIPOS.find(t => simples(t) === simples(filtros.tipo ?? ''))
-    return escolhido ? { ...r, aviso: NOME_DO_TIPO[escolhido].toLowerCase() } : r
+    if (escolhido) return { ...r, aviso: NOME_DO_TIPO[escolhido].toLowerCase() }
+    return livre && !filtros.tipo && !filtros.situacao && agruparPor !== 'tipo' && !soGerais(pergunta, filtros) ? { ...r, somaTudo: true } : r
   }
   const numero = r.texto.split('\n')[0].split(': ')[1]
   const deOnde = Object.entries(filtros).map(([d, v]) => ` ${DE_ONDE[d as Dimensao](v)}`).join('')
@@ -288,18 +292,20 @@ export async function responder(pergunta: string, ctx: Contexto, deps: Deps, ant
       const semCusto = tipo && casos.every(c => c.tipo !== tipo || !c.exigeReposicao)
       return { texto: semCusto ? SEM_REPOSICAO : SEM_NUMERO, fonte: 'regras do site', linhas: [], emReais: false, semIA: true }
     }
-    const { texto: resumo, total, aviso, ...resto }: Dados = dados ?? base.resumo
+    const { texto: resumo, total, aviso, somaTudo, ...resto }: Dados = dados ?? base.resumo
+    const atencao = somaTudo ? 'Atenção: não reconheci um tipo de problema na pergunta, então estes números somam todos os tipos. ' : ''
     // No caso e na causa, o modelo às vezes consulta a fila sem precisar: o gráfico só entra se a resposta fala dele.
     const linhas = ctx.tipo === 'livre' || resto.linhas.some(l => texto.toLowerCase().includes(l.rotulo.toLowerCase())) ? resto.linhas : []
     if (quantidade && total && temNumeroSemFonte(total, texto)) return { ...resto, linhas, texto: total, semIA: true }
     if (texto && !temNumeroSemFonte(semAnoDaPergunta(texto, pergunta), fonte))
-      return { ...resto, linhas, texto: aviso && !simples(texto).includes(simples(aviso)) ? `${texto} Contei só os casos do tipo ${aviso}.` : texto, semIA: false }
-    return { ...resto, texto: `${texto ? 'Não consegui conferir os números da resposta da IA' : 'A IA não chegou a uma resposta'}. Estes são os dados:\n${resumo}`, semIA: true }
+      return { ...resto, linhas, texto: aviso && !simples(texto).includes(simples(aviso)) ? `${texto} Contei só os casos do tipo ${aviso}.` : atencao + texto, semIA: false }
+    return { ...resto, texto: `${atencao}${texto ? 'Não consegui conferir os números da resposta da IA' : 'A IA não chegou a uma resposta'}. Estes são os dados:\n${resumo}`, semIA: true }
   } catch (erro) {
     if (!(erro instanceof SemCota)) console.error(erro)
     const { texto, ...resto }: Dados = { ...(dados ?? base.resumo) }
     delete resto.total
     delete resto.aviso
+    delete resto.somaTudo
     const motivo = erro instanceof SemCota ? erro.message : 'A IA está fora do ar.'
     if (!dados && ctx.tipo === 'livre') return { ...resto, texto: `${motivo} Sem ela, não consigo responder a esta pergunta. As perguntas prontas desta tela funcionam sem a IA.`, fonte: 'regras do site', semIA: true }
     return { ...resto, texto: `${motivo} Estes são os dados, sem a explicação dela:\n${texto}`, semIA: true }

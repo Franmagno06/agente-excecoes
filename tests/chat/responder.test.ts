@@ -363,3 +363,13 @@ test('quando a IA escolhe um tipo que a pergunta não cita, a resposta diz qual 
   expect(r).not.toHaveProperty('aviso')
   expect((await continuar('Quantas avarias?', undefined, consulta({ tipo: 'avaria_transporte' }), 'São 2 casos.'))!.texto).toBe('São 2 casos.')
 })
+test('quando a pergunta não traz um tipo conhecido, a resposta avisa que somou todos', async () => {
+  repo = usarRepositorio([criarCaso({ orderId: 'A', uf: 'RJ', tipo: 'extravio' }), criarCaso({ orderId: 'B', uf: 'RJ', tipo: 'avaria_transporte' })])
+  const rio = { filtros: { uf: 'RJ' } }, AVISO = /^Atenção: não reconheci um tipo de problema na pergunta, então estes números somam todos os tipos\./
+  const sumiram = 'quantos pedido evaporaram la no rio de janeiro?'
+  expect((await continuar(sumiram, undefined, consulta(rio), 'São 2 casos que evaporaram.'))!.texto).toMatch(AVISO)
+  expect((await continuar(sumiram, undefined, consulta(rio), 'São 99 casos.'))!.texto).toMatch(AVISO)
+  for (const [p, extra] of [['Quantos casos temos no Rio de Janeiro?', rio], ['Quantos extravios no Rio de Janeiro?', rio], ['Qual estado teve mais problemas?', { agrupar_por: 'uf' }],
+    ['Quantos pedidos esperam o cliente?', {}], ['Quais os tipos mais comuns no Rio de Janeiro?', { ...rio, agrupar_por: 'tipo' }]] as const)
+    expect((await continuar(p, undefined, consulta(extra), 'Certo.'))!.texto, p).not.toMatch(AVISO)
+})
