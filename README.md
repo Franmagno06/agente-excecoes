@@ -4,8 +4,6 @@
 
 [Abrir o site](https://agente-excecoes.vercel.app) (público, sem login)
 
-> Primeira versão deste README. A avaliação do agente ainda está em andamento.
-
 Projeto individual para o Desafio AI-First do Gogroup, problema 2 (Operações). O enunciado e os dados são sigilosos e não estão neste repositório. Os exemplos do código usam pedidos inventados.
 
 ## O problema
@@ -52,6 +50,8 @@ Todos os dados são sintéticos, com data de referência em 30/09/2026.
 | Clientes | Quantidade de pedidos, total gasto e contatos com o atendimento |
 | Transportadoras | Prazo combinado e frete médio por estado |
 | Regras da empresa | Capacidade do time, custos e chances de cancelamento e de recompra |
+
+O arquivo de pedidos trazia 42 repetidos, que mudavam só na situação. Ficou o registro com a situação mais avançada, e restaram 2.000 pedidos.
 
 São 11 tipos de exceção: atraso, extravio, rastreio parado, devolução, avaria, vazamento, item faltante, falha de personalização, pagamento pendente, ruptura (falta de estoque) e endereço divergente.
 
@@ -112,6 +112,51 @@ flowchart TD
 
 A reserva entra quando o principal falha ou fica sem cota.
 
+## O agente foi avaliado?
+
+Sim, com 20 pedidos inventados. As ações aceitas em cada um foram escritas antes de o agente rodar. Houve uma única rodada com a IA de verdade, em 28/12/2026, lida depois por uma sessão separada do Claude, que não construiu o projeto.
+
+| O que foi medido | Resultado |
+|---|---|
+| Escolheu uma ação correta | **19 de 20** |
+| Ação correta e mensagem pronta para enviar, na leitura | **13 de 20** |
+
+O que falhou, e o que mudou depois:
+
+| Falha | Correção |
+|---|---|
+| Só cobrou a transportadora em um pedido parado havia 21 dias úteis, quando repor custava menos que a perda | A política agora recusa essa cobrança |
+| Escreveu "Olá," e o número do pedido no lugar do nome, em 6 mensagens | O código troca por "Olá!" |
+| Disse que faltavam 3 itens, mas 3 era o total do pedido | A IA não recebe mais esse número em item faltante |
+
+As mesmas 20 respostas foram passadas pelo código corrigido, sem chamar a IA: ele recusou a cobrança errada e manteve as outras 19 ações. **A rodada completa com a IA não foi repetida depois das correções**, então as notas acima são da versão anterior.
+
+### O chat
+
+O chat é um apoio: tira dúvidas sobre os dados e não decide nada. Ele usa um modelo menor e erra mais que o agente. Foram três rodadas com as mesmas 12 perguntas:
+
+| Rodada | Nota automática | Na leitura das respostas |
+|---|---|---|
+| 1 | 9 de 12 | Uma das falhas era arredondamento do gabarito |
+| 2 | 10 de 12 | 9 de 12 |
+| 3, com gabarito mais rígido | 8 de 12 | 10 de 12, em leitura de quem construiu |
+
+O chat mudou depois de cada rodada, e de novo depois dos testes de uso.
+
+### Teste de uso
+
+Uma sessão separada do Claude, sem acesso ao código nem às notas do projeto, usou o site no papel de alguém da operação e refez as contas nos dados.
+
+- **Contas:** o risco de 5 pedidos, o total da fila e o de três focos bateram.
+- **Agente:** investigou 4 pedidos. O testador faria o mesmo em 3; no outro, ligaria antes para o cliente.
+- **Chat:** acertou 8 de 10 perguntas prontas e 5 de 10 escritas do jeito dele.
+
+Depois das correções, o mesmo testador voltou, já sabendo o que tinha mudado e com acesso ao repositório: 4 das 5 correções funcionaram por completo, e o chat acertou 6 de 10. Antes dele, outras sessões também testaram o site, mas conheciam parte do projeto, então não contam como teste independente.
+
+### Investigações gravadas
+
+O site guarda 20 investigações para quando a cota da IA acaba. Nove foram refeitas depois de correções no agente, porque a primeira versão tinha defeito. O site avisa quando mostra uma gravação.
+
 ## Tecnologias
 
 | Parte | Tecnologia |
@@ -155,11 +200,14 @@ npm run dev
 Sem os valores do Supabase, o site usa 33 pedidos inventados, em memória. Sem a chave do Groq, as telas abrem, mas o agente e o chat livre não funcionam.
 
 ```bash
-npm test
+npm test                    # testes automáticos, sem IA
+npm run avaliar -- agente   # os 20 pedidos da avaliação; gasta a cota da IA
 ```
 
 ## Limites conhecidos
 
+- O chat pode entender errado uma pergunta escrita de outro jeito, e responder com segurança. A linha **Fonte** mostra o que ele contou: confira antes de usar o número.
+- O agente pode variar de uma vez para outra no mesmo pedido. Por isso a política confere cada ação.
 - Os dados não mostram estoque: quem aprova um reenvio precisa conferir.
 - Os focos mostram onde os problemas se concentram, não provam a causa.
 - O retrato é de um dia só: não inclui casos novos nem atrasos que pioram.
