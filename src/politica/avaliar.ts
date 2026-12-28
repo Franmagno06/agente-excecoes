@@ -28,6 +28,9 @@ const LOTE_COM_VAZAMENTO = { sku: 'APC-1067', lote: 'L2607-B' }
 export const podeReporParado = (c: Caso) =>
   (c.tipo === 'atraso_entrega' || c.tipo === 'rastreio_parado') && !c.dataEntrega && c.diasAtraso > DIAS_PARA_REPOR_PEDIDO_PARADO
 
+/** Reenviar custa menos que a perda esperada: só cobrar deixa o cliente sem solução. */
+export const reporCompensa = (c: Caso) => podeReporParado(c) && c.custoReenvio < c.risco
+
 export const ESPERA: Record<string, string> = { aguardando_cliente: 'o cliente', aguardando_transportadora: 'a transportadora' }
 
 /** O que a pessoa precisa conferir e a conta não mostra. Não muda o veredito. */
@@ -46,6 +49,8 @@ export function avaliar(caso: Caso, { acao, trocarLote }: Proposta): Veredito {
   if (acao === 'encaminhar') return { tipo: 'aprovar', custo: 0, razao: 'O caso precisa da análise de uma pessoa.' }
   if (caso.tipo === 'ruptura_pos_venda' && acao === 'reenviar') return recusar('Não há estoque para reenviar.')
   if (!ACEITAS[caso.tipo].includes(acao)) return recusar('Esta ação não resolve este tipo de exceção.')
+  if (acao === 'cobrar_transportadora' && reporCompensa(caso))
+    return recusar(`O atraso passa de ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis, e reenviar custa menos que a perda esperada: só cobrar não basta.`)
   if (!REPOR.includes(acao)) return {
     tipo: 'executar', custo: 0,
     razao: `Só ${acao === 'pedir_dado_cliente' ? 'pede um dado ao cliente' : 'cobra a transportadora'}: não gasta dinheiro nem altera o pedido.`,

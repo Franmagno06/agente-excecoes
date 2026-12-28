@@ -131,7 +131,7 @@ export default function Inicio() {
           </>}>
             <p>Aqui entra a IA. Ela escolhe o que consultar: o histórico do cliente, os custos ou outros pedidos com o mesmo problema. Depois propõe uma ação e escreve a mensagem.</p>
             <p>As contas são feitas pelo sistema, não pela IA. O <strong>reenvio</strong> custa {porcento(CMV)} do valor do pedido, que é a mercadoria, mais o frete. O <strong>reembolso</strong> custa o valor pago inteiro. <DaEmpresa /></p>
-            <p>Em atraso de até {DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis, ele só cobra a transportadora, sem repor o pedido. <DoProjeto /></p>
+            <p>Em atraso de até {DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis, ele só cobra a transportadora, sem repor o pedido. Depois disso, se reenviar custar menos que a perda esperada, ele propõe repor, e uma pessoa decide. <DoProjeto /></p>
           </Etapa>
 
           <Etapa numero={4} titulo="Resolve ou espera por você" ficha={<>

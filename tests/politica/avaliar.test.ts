@@ -36,7 +36,7 @@ test('as ações aceitas seguem o tipo, o atraso e a entrega', () => {
   expect(acoesAceitas(caso({ tipo: 'ruptura_pos_venda' }))).toEqual(['reembolsar'])
   expect(acoesAceitas(caso({ tipo: 'extravio' }))).toEqual(['reenviar', 'reembolsar'])
   expect(acoesAceitas(caso({ tipo: 'rastreio_parado', dataPedido: '2026-09-15' }))).toEqual(['cobrar_transportadora'])
-  expect(acoesAceitas(caso({ tipo: 'rastreio_parado', dataPedido: '2026-08-07' }))).toEqual(['cobrar_transportadora', 'reenviar', 'reembolsar'])
+  expect(acoesAceitas(caso({ tipo: 'rastreio_parado', dataPedido: '2026-08-07' }))).toEqual(['reenviar', 'reembolsar'])
   expect(acoesAceitas(caso({ tipo: 'vazamento_produto', sku: 'APC-1067', lote: 'L2607-B' }))).toContain('reenviar')
 })
 test('reenvio barato espera aprovação se o pedido já aguarda alguém', () => {
@@ -57,6 +57,16 @@ describe.each(['rastreio_parado', 'atraso_entrega'] as const)('%s há muito temp
   test.each(['reenviar', 'reembolsar'] as const)('com 11 dias, %s pede aprovação mesmo barato', acao => {
     expect(onze().diasAtraso).toBe(11)
     expect(avaliar(onze(), propor(acao)).tipo).toBe('aprovar')
+  })
+  test('com 11 dias, só cobrar é recusado quando reenviar custa menos que a perda', () => {
+    expect(avaliar(onze(), propor('cobrar_transportadora'))).toMatchObject({ tipo: 'recusar', razao: expect.stringMatching(/10 dias úteis.*custa menos/) })
+    const freteCaro = calcularCaso(pedido(parado), cliente(), transporte({ sla: 5, frete: 200 }))
+    expect(avaliar(freteCaro, propor('cobrar_transportadora')).tipo).toBe('executar')
+  })
+  test('com 10 dias, ou já entregue, cobrar continua valendo', () => {
+    expect(caso({ tipo }).diasAtraso).toBe(10)
+    expect(avaliar(caso({ tipo }), propor('cobrar_transportadora')).tipo).toBe('executar')
+    expect(avaliar(onze({ dataPedido: '2026-08-03', dataEntrega: '2026-09-29' }), propor('cobrar_transportadora')).tipo).toBe('executar')
   })
   test('com 10 dias, reenviar é recusado', () => expect(avaliar(caso({ tipo }), propor('reenviar')).tipo).toBe('recusar'))
   test('se já foi entregue, reenviar é recusado', () => {

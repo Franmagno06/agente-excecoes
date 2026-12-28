@@ -72,7 +72,8 @@ const centavos = (v: number) => Math.round(v * 100) / 100
 export function descrever(c: Caso): string {
   return JSON.stringify({
     hoje: DATA_REFERENCIA, pedido: c.orderId, marca: c.marca, problema: c.tipo, status: c.status.replaceAll('_', ' '),
-    produto: c.descricao, sku: c.sku, quantidade: c.qtdItens, valor_pedido: c.valor,
+    // Em item faltante, o modelo lia o total do pedido como a quantidade que faltou.
+    produto: c.descricao, sku: c.sku, quantidade: c.tipo === 'item_faltante' ? undefined : c.qtdItens, valor_pedido: c.valor,
     transportadora: c.transportadora, destino: `${c.cidade}/${c.uf}`,
     data_pedido: c.dataPedido, prazo_correto: c.prazoCorreto, entregue_em: c.dataEntrega, dias_uteis_de_atraso: c.diasAtraso,
     centro: c.cd, turno: c.turno, maquina: c.maquina, lote: c.lote, valor_em_risco: centavos(c.risco),
@@ -98,6 +99,13 @@ const NOMES: Record<string, string> = { ...NOME_DO_TIPO, ...NOME_DA_SITUACAO, ..
 /** O modelo às vezes copia o nome interno, como "devolvido_transportadora". */
 export const semNomeInterno = (texto: string) => texto.replace(/[a-z]+(?:_[a-z]+)+/g, nome => NOMES[nome]?.toLowerCase() ?? nome.replaceAll('_', ' '))
 
+/** Os dados não têm o nome do cliente, e o modelo às vezes põe "cliente" ou o número do pedido no lugar. */
+const semNomeFalso = (texto: string, numero: string) => texto.replace(
+  new RegExp(String.raw`^\s*olá,?\s+(?:cliente|${numero})\s*[,.!:–—-]+\s*(\p{L}?)`, 'iu'), (_, letra: string) => `Olá! ${letra.toUpperCase()}`)
+
+/** As datas chegam ao modelo como 2026-09-30, às vezes copiadas com outro tipo de hífen. */
+const dataBrasileira = (texto: string) => texto.replace(/(?<!\d)(\d{4})[-\u2010-\u2013](\d{2})[-\u2010-\u2013](\d{2})(?!\d)/g, '$3/$2/$1')
+
 /** A instrução já pede o número do pedido, mas o modelo às vezes esquece. */
 const comNumero = (texto: string, numero: string) =>
   !texto || texto.includes(numero) ? texto : `${texto} Número do pedido: ${numero}.`
@@ -105,7 +113,12 @@ const comNumero = (texto: string, numero: string) =>
 function lerProposta(argumentos: string, numero: string): Proposta | null {
   try {
     const { trocar_lote, ...resto } = Tratativa.parse(JSON.parse(argumentos))
-    return { ...resto, motivo: semNomeInterno(semTempoParado(resto.motivo)), mensagem: comNumero(semNomeInterno(semTempoParado(semPressa(resto.mensagem))), numero), ...(trocar_lote && { trocarLote: true }) }
+    return {
+      ...resto,
+      motivo: dataBrasileira(semNomeInterno(semTempoParado(resto.motivo))),
+      mensagem: comNumero(semNomeFalso(dataBrasileira(semNomeInterno(semTempoParado(semPressa(resto.mensagem)))), numero), numero),
+      ...(trocar_lote && { trocarLote: true }),
+    }
   } catch {
     return null
   }

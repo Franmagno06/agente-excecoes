@@ -68,7 +68,7 @@ As porcentagens são da empresa. O que os dados não respondem é **escolha dest
 - Pagamento pendente não conta como cancelamento.
 - Entrega no fim de semana logo depois do prazo conta como 1 dia de atraso.
 - O agente reenvia sozinho até R$ 60.
-- Pedido atrasado só pode ser reposto depois de 10 dias úteis de atraso.
+- Pedido atrasado só pode ser reposto depois de 10 dias úteis de atraso, a faixa com a maior chance de cancelar. Daí em diante, se reenviar custa menos que a perda esperada, só cobrar a transportadora é recusado, e uma pessoa decide a reposição.
 
 ## Como o agente funciona
 
