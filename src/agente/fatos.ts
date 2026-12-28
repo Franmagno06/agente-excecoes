@@ -61,7 +61,7 @@ const CONHECIDO: Record<Exclude<CausaId, 'prazo'>, string> = {
   'noite-cd2': 'Turno da noite, no centro de distribuição CD2. Pedidos com brinde são separados junto com os itens comprados. Opções da operação: acompanhar a separação no turno, conferir item e brinde antes de fechar a caixa, comparar com o turno da manhã.',
   'carga-norte': 'Avarias em pedidos levados pela transportadora Carga Norte. Opções da operação: inspecionar a carga na coleta e na entrega, cobrar o manuseio da transportadora, reforçar a embalagem nesta rota, passar produtos frágeis para outra.',
   'imp-02': 'A IMP-02 fica no CD1, com a IMP-01 e a IMP-03. O CD2 tem a IMP-04, a IMP-05 e a IMP-06. Opções da operação: parar a máquina para inspeção e dividir a produção entre as outras cinco até o conserto.',
-  'lote-l2607b': 'Produto SKU APC-1067 (condicionador), lote L2607-B. Opções da operação: bloquear o estoque deste produto neste lote, sem parar os outros produtos, reenviar só de outro lote, testar a vedação e acionar o fabricante.',
+  'lote-l2607b': 'Produto SKU APC-1067 (condicionador), lote L2607-B. Opções da operação: bloquear só o condicionador SKU APC-1067 do lote L2607-B, sem parar os outros produtos com o mesmo código de lote, reenviar só de outro lote, testar a vedação e acionar o fabricante.',
   'ruptura-kokeshi': 'Ruptura é a compra paga de um produto sem estoque. Os dados não mostram o estoque. Opções da operação: conferir se o estoque do site bate com o estoque físico dos produtos com mais casos, pausar a venda deles até a conferência e, se a diferença se confirmar, corrigir a atualização do estoque.',
 }
 

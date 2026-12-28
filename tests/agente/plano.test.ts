@@ -59,7 +59,10 @@ test('o plano do lote diz qual é o produto, para não bloquear outros com o mes
   const doLote = [criarCaso({ tipo: 'vazamento_produto', sku: 'APC-1067', lote: 'L2607-B', descricao: 'Condicionador de exemplo' })]
   const vago = { correcao: 'Bloquear o estoque do lote L2607-B.', responsavel: 'Estoque' }
   const certo = { ...vago, correcao: 'Bloquear o condicionador SKU APC-1067 do lote L2607-B.' }
-  const r = await redigirPlano('lote-l2607b', { modelo: falar(vago, certo), casos: doLote })
+  expect(fatosDaCausa('lote-l2607b', doLote)).toContain('bloquear só o condicionador SKU APC-1067')
+  const falas = falar(vago, certo), vistas: string[] = []
+  const r = await redigirPlano('lote-l2607b', { modelo: (msgs, ...resto) => { vistas.push(msgs.at(-1)!.content); return falas(msgs, ...resto) }, casos: doLote })
+  expect(vistas[1]).toContain('precisa dizer o produto')
   expect(r.plano.correcao).toBe(certo.correcao)
   expect(r.plano.evidencia).toContain('Condicionador de exemplo')
 })

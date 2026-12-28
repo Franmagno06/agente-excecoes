@@ -39,7 +39,7 @@ export async function redigirPlano(id: CausaId, { modelo, casos }: { modelo: Mod
       const plano = PlanoRedigido.parse(JSON.parse(r.mensagem.tool_calls?.[0]?.function.arguments ?? ''))
       if (!semBase(id, Object.values(plano).join(' '), fatos)) return { plano: { evidencia: evidencia(id, casos), ...plano, medida: comoMedir(id, casos) }, modelo: r.modelo }
     } catch { /* incompleto: tenta de novo */ }
-    msgs.push({ role: 'user', content: 'O plano veio incompleto, com um número que não está nos fatos, com uma proporção em palavras priorizando pedidos sem atraso ou sem dizer o produto do lote. Chame propor_plano de novo.' })
+    msgs.push({ role: 'user', content: 'O plano veio incompleto, com um número que não está nos fatos, com uma proporção em palavras ou priorizando pedidos sem atraso.' + (id === 'lote-l2607b' ? ' A correção precisa dizer o produto: condicionador SKU APC-1067.' : '') + ' Chame propor_plano de novo.' })
   }
   throw new Error(`O agente não chegou a um plano válido para ${id}.`)
 }
