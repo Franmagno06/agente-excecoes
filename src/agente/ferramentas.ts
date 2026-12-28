@@ -21,15 +21,19 @@ export const CONSULTAS: Ferramenta[] = [
 const centavos = (v: number) => Math.round(v * 100) / 100
 const nomeTipo = (c: Caso) => NOME_DO_TIPO[c.tipo].toLowerCase()
 
+const outrasDoCliente = (caso: Caso, casos: Caso[]) =>
+  casos.filter(c => c.customerId === caso.customerId && c.orderId !== caso.orderId && !c.falsoAtraso)
+const tiposDe = (casos: Caso[]) => [...new Set(casos.map(nomeTipo))].slice(0, 5).join(', ')
+
 function cliente(caso: Caso, casos: Caso[]): Consulta {
   const { nPedidos, receita, nContatos } = caso.cliente
-  const outras = casos.filter(c => c.customerId === caso.customerId && c.orderId !== caso.orderId && !c.falsoAtraso)
+  const outras = outrasDoCliente(caso, casos)
   const faixa = receita > RECEITA_ALTO_VALOR ? `de alto valor, com ${porcento(CHANCE_RECOMPRA.altoValor)}` : `comum, com ${porcento(CHANCE_RECOMPRA.comum)}`
   return {
     texto: [
       `Cliente ${faixa} de chance de recompra. Já fez ${nPedidos} ${nPedidos === 1 ? 'pedido' : 'pedidos'}.`,
       `Fez ${nContatos} ${nContatos === 1 ? 'contato' : 'contatos'} com o atendimento em 12 meses.`,
-      `Outras exceções abertas: ${outras.length}${outras.length ? ` (${[...new Set(outras.map(nomeTipo))].slice(0, 5).join(', ')})` : ''}.`,
+      `Outras exceções abertas: ${outras.length}${outras.length ? ` (${tiposDe(outras)})` : ''}.`,
     ].join('\n'),
     valores: [],
   }
@@ -52,7 +56,8 @@ function padroes(caso: Caso, casos: Caso[]): Consulta {
   }
 }
 
-function custos(caso: Caso): Consulta {
+function custos(caso: Caso, casos: Caso[]): Consulta {
+  const outras = outrasDoCliente(caso, casos)
   const opcao = (nome: string, acao: Acao, valor: number) => {
     const v = avaliar(caso, { acao, motivo: '', mensagem: '' })
     if (v.tipo === 'recusar') return `${nome}: não permitido agora. ${v.razao}`
@@ -67,6 +72,8 @@ function custos(caso: Caso): Consulta {
       `Não resolver: perda esperada de ${reais(perda)} no total (${reais(cancelamento)} por cancelamento e ${reais(recompra)} por recompra), e o cliente fica sem solução.`,
       podeReporParado(caso) && `O pedido está com mais de ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis de atraso. Só cobrar a transportadora é a regra para até ${DIAS_PARA_REPOR_PEDIDO_PARADO} dias úteis. `
         + (reporCompensa(caso) ? 'Acima disso, o caminho é propor o reenvio a uma pessoa: ele custa menos que a perda esperada.' : 'Acima disso, cobrar ainda pode valer: reenviar não custa menos que a perda esperada.'),
+      // O agente nem sempre consulta o cliente, e quem aprova também precisa saber.
+      outras.length > 0 && `O cliente tem mais ${outras.length} ${outras.length === 1 ? 'pedido' : 'pedidos'} com problema: ${tiposDe(outras)}.`,
     ].filter(Boolean).join('\n'),
     valores: [reenvio, caso.valor, perda, cancelamento, recompra],
   }
@@ -76,7 +83,7 @@ export async function executarConsulta(nome: string, caso: Caso, repo: Pick<Repo
   switch (nome) {
     case 'consultar_cliente': return cliente(caso, await repo.todosOsCasos())
     case 'buscar_padroes': return padroes(caso, await repo.todosOsCasos())
-    case 'comparar_custos': return custos(caso)
+    case 'comparar_custos': return custos(caso, await repo.todosOsCasos())
     default: return { texto: `Consulta inexistente. Use: ${CONSULTAS.map(c => c.nome).join(', ')}.`, valores: [] }
   }
 }

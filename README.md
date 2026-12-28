@@ -68,7 +68,7 @@ As porcentagens são da empresa. O que os dados não respondem é **escolha dest
 - Pagamento pendente não conta como cancelamento.
 - Entrega no fim de semana logo depois do prazo conta como 1 dia de atraso.
 - O agente reenvia sozinho até R$ 60.
-- Pedido atrasado só pode ser reposto depois de 10 dias úteis de atraso, a faixa com a maior chance de cancelar. Daí em diante, se reenviar custa menos que a perda esperada, só cobrar a transportadora é recusado, e uma pessoa decide a reposição.
+- Quando o problema é atraso ou rastreio parado, só dá para repor depois de 10 dias úteis de atraso, a faixa com a maior chance de cancelar. Daí em diante, se reenviar custa menos que a perda esperada, só cobrar a transportadora é recusado, e uma pessoa decide a reposição.
 
 ## Como o agente funciona
 
@@ -100,8 +100,10 @@ flowchart TD
 |---|---|
 | Cobrar a transportadora | Todo reembolso |
 | Pedir um dado ao cliente | Reenvio acima de R$ 60 |
-| Reenviar por até R$ 60 | Reenvio de pedido atrasado ou que já aguarda alguém |
+| Reenviar por até R$ 60 | Reenvio por atraso ou rastreio parado, ou de pedido que já aguarda alguém |
 | | Mudança em um processo |
+
+Um pedido com avaria ou personalização errada pode ser reenviado sem aprovação mesmo que também esteja atrasado: o original não resolve o problema.
 
 ### Modelos
 
@@ -120,6 +122,8 @@ Sim, com 20 pedidos inventados. As ações aceitas em cada um foram escritas ant
 |---|---|
 | Escolheu uma ação correta | **19 de 20** |
 | Ação correta e mensagem pronta para enviar, na leitura | **13 de 20** |
+
+Em 8 dos 20 pedidos, a política só aceita uma ação, fora encaminhar a uma pessoa. A escolha do agente pesa mais nos outros 12.
 
 O que falhou, e o que mudou depois:
 
@@ -206,7 +210,7 @@ npm run avaliar -- agente   # os 20 pedidos da avaliação; gasta a cota da IA
 
 ## Limites conhecidos
 
-- O chat pode entender errado uma pergunta escrita de outro jeito, e responder com segurança. A linha **Fonte** mostra o que ele contou: confira antes de usar o número.
+- O chat pode entender errado uma pergunta escrita de outro jeito, e responder com segurança. A linha **Fonte** mostra o que ele contou: confira antes de usar o número. Ele também pode repetir a resposta anterior, em vez de recusar uma pergunta fora do assunto.
 - O agente pode variar de uma vez para outra no mesmo pedido. Por isso a política confere cada ação.
 - Os dados não mostram estoque: quem aprova um reenvio precisa conferir.
 - Os focos mostram onde os problemas se concentram, não provam a causa.
@@ -215,4 +219,4 @@ npm run avaliar -- agente   # os 20 pedidos da avaliação; gasta a cota da IA
 
 ## Como foi construído
 
-Com Claude Code, usando testes escritos antes do código. As decisões de negócio, as aprovações e os testes de uso são do autor.
+Com Claude Code, usando testes escritos antes do código. As decisões de negócio e as aprovações são do autor. Os testes de uso foram feitos pelo autor e por sessões separadas do Claude.

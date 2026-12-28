@@ -34,12 +34,12 @@ export const reporCompensa = (c: Caso) => podeReporParado(c) && c.custoReenvio <
 export const ESPERA: Record<string, string> = { aguardando_cliente: 'o cliente', aguardando_transportadora: 'a transportadora' }
 
 /** O que a pessoa precisa conferir e a conta não mostra. Não muda o veredito. */
-export function conferir(caso: Caso, acao: Acao): string {
-  return [
-    ESPERA[caso.status] && `Este pedido já aguarda ${ESPERA[caso.status]}. Os dados não dizem o que falta.`,
-    acao === 'reenviar' && caso.foco === 'imp-02' && 'O item novo precisa sair de outra impressora: a IMP-02 concentra as falhas.',
-  ].filter(Boolean).join(' ')
-}
+export const conferir = (caso: Caso) =>
+  ESPERA[caso.status] ? `Este pedido já aguarda ${ESPERA[caso.status]}. Os dados não dizem o que falta.` : ''
+
+/** Vai junto com o reenvio, também quando o agente age sozinho e ninguém confere. */
+export const instrucaoDeProducao = (caso: Caso, acao: Acao) =>
+  acao === 'reenviar' && caso.foco === 'imp-02' ? 'Produzir o item novo em outra impressora, porque a IMP-02 concentra as falhas.' : ''
 
 const recusar = (razao: string): Veredito => ({ tipo: 'recusar', custo: 0, razao })
 

@@ -3,7 +3,7 @@ import { NOME_DA_SITUACAO, NOME_DO_TIPO } from '@/componentes/textos'
 import type { EstadoFinal, Passo, Repositorio } from '@/dados/repositorio'
 import { DATA_REFERENCIA, DIAS_PARA_REPOR_PEDIDO_PARADO } from '@/dominio/config'
 import type { Caso } from '@/dominio/tipos'
-import { ACOES, acoesAceitas, avaliar, conferir, NOME_DA_ACAO, podeReporParado, REPOR, type Proposta } from '@/politica/avaliar'
+import { ACOES, acoesAceitas, avaliar, conferir, instrucaoDeProducao, NOME_DA_ACAO, podeReporParado, REPOR, type Proposta } from '@/politica/avaliar'
 import { prometeData, prometeDesconto, prometeReembolso, valoresDesconhecidos } from '@/politica/valores'
 import { CONSULTAS, executarConsulta } from './ferramentas'
 import { SemCota, type Ferramenta, type MensagemModelo, type Modelo } from './groq'
@@ -13,6 +13,8 @@ const MAX_CONSULTAS = 3
 const MAX_TENTATIVAS = 2
 /** A IA respondeu, mas não chegou a uma ação. Diferente de faltar cota: outra tentativa pode dar certo. */
 export const SEM_ACAO = 'Sem ação válida'
+/** Avisos do sistema que não apontam defeito no texto do agente. */
+export const LEMBRETES = ['Confira', 'Instrução para a produção']
 
 const Tratativa = z.object({
   acao: z.enum(ACOES),
@@ -41,6 +43,7 @@ Como trabalhar:
   - buscar_padroes: quando a causa pode estar na rota, na máquina, no turno, no lote ou na marca.
   - consultar_cliente: quando o histórico ou outros pedidos com problema podem mudar a decisão ou o tom.
 - No motivo, cite só fatos dos dados e das consultas, com o que pesou na escolha.
+- Se o cliente tem outros pedidos com problema, cite isso no motivo, e não na mensagem.
 - Atraso, risco e custos já vêm calculados. Não refaça contas nem invente números, datas ou fatos.
 - Só diga que o rastreio está parado quando o problema for rastreio_parado.
 - Os dados não mostram estoque: não diga que o item está disponível.
@@ -60,6 +63,7 @@ A mensagem:
 - Português do Brasil, cordial e direta, de 2 a 4 frases, com o número do pedido. Reconheça o problema e diga o próximo passo.
 - Ao cliente, peça desculpas em uma frase curta, menos quando o problema for endereço divergente ou pagamento pendente.
 - Ao reenviar, não peça para confirmar o endereço: ele não é o problema.
+- Os dados só têm o nome do produto principal. Se o pedido tem mais de um item, o reenvio é do pedido inteiro: diga isso, sem dar a entender que vai só esse produto. Em item faltante, diga que vai o que faltou.
 - Copie o nome do produto como está nos dados, sem traduzir.
 - Pedido devolvido: quem devolveu foi a transportadora, não o cliente. Diga que a transportadora devolveu o pedido, peça desculpas e peça a confirmação do endereço.
 - Fale como o cliente fala: diga "sem estoque", não "ruptura"; diga "parado", não "exceção".
@@ -73,7 +77,7 @@ export function descrever(c: Caso): string {
   return JSON.stringify({
     hoje: DATA_REFERENCIA, pedido: c.orderId, marca: c.marca, problema: c.tipo, status: c.status.replaceAll('_', ' '),
     // Em item faltante, o modelo lia o total do pedido como a quantidade que faltou.
-    produto: c.descricao, sku: c.sku, quantidade: c.tipo === 'item_faltante' ? undefined : c.qtdItens, valor_pedido: c.valor,
+    produto_principal: c.descricao, sku: c.sku, itens_no_pedido: c.tipo === 'item_faltante' ? undefined : c.qtdItens, valor_pedido: c.valor,
     transportadora: c.transportadora, destino: `${c.cidade}/${c.uf}`,
     data_pedido: c.dataPedido, prazo_correto: c.prazoCorreto, entregue_em: c.dataEntrega, dias_uteis_de_atraso: c.diasAtraso,
     centro: c.cd, turno: c.turno, maquina: c.maquina, lote: c.lote, valor_em_risco: centavos(c.risco),
@@ -212,8 +216,9 @@ export async function* investigar(
       yield* encerrar('encaminhada', proposta, 0, 'Encaminhado a uma pessoa', razao)
       return
     }
-    const pontos = conferir(caso, proposta.acao)
-    if (pontos) yield await anotar('aviso', 'Confira', pontos)
+    const pontos = conferir(caso), producao = instrucaoDeProducao(caso, proposta.acao)
+    if (pontos) yield await anotar('aviso', LEMBRETES[0], pontos)
+    if (producao) yield await anotar('aviso', LEMBRETES[1], producao)
     // Na mensagem só cabe o valor do pedido; custos e risco são internos.
     const valorSuspeito = valoresDesconhecidos(proposta.motivo, valores).length > 0 || valoresDesconhecidos(proposta.mensagem, [caso.valor]).length > 0
       || prometeDesconto(proposta.mensagem)

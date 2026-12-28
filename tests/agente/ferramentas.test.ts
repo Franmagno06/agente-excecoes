@@ -85,3 +85,8 @@ test('consulta inexistente responde com as opções', async () => {
   expect(r.texto).toMatch(/consultar_cliente/)
   expect(r.valores).toEqual([])
 })
+test('custos: mostra os outros problemas do mesmo cliente, que a consulta do cliente pode não trazer', async () => {
+  const outros = [caso({ orderId: 'PED-2', tipo: 'extravio' }), caso({ orderId: 'PED-3', tipo: 'extravio' }), caso({ orderId: 'PED-4', customerId: 'CLI-9' })]
+  expect((await consultar('comparar_custos', caso({ tipo: 'extravio' }), outros)).texto).toContain('O cliente tem mais 2 pedidos com problema: extravio.')
+  expect((await consultar('comparar_custos', caso({ tipo: 'extravio' }), outros.slice(2))).texto).not.toMatch(/O cliente tem mais/)
+})

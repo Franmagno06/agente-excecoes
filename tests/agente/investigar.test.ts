@@ -72,10 +72,22 @@ describe('decisão', () => {
   test('avisa quando o pedido já espera resposta e quando a peça veio da IMP-02', async () => {
     const caso = criarCaso({ tipo: 'falha_personalizacao', maquina: 'IMP-02', status: 'aguardando_cliente' })
     const { final, passos } = await rodar(caso, [custos(), agir('reenviar')])
-    const aviso = passos.find(p => p.tipo === 'aviso')!
-    expect(aviso.detalhe).toMatch(/já aguarda o cliente/)
-    expect(aviso.detalhe).toMatch(/outra impressora.*IMP-02/)
+    expect(passos.find(p => p.titulo === 'Confira')?.detalhe).toMatch(/já aguarda o cliente/)
+    expect(passos.find(p => p.titulo === 'Instrução para a produção')?.detalhe).toMatch(/outra impressora.*IMP-02/)
     expect(final.estado).toBe('aguardando')
+  })
+  test('reenvio sozinho de peça da IMP-02 leva a instrução, e não pede uma conferência que ninguém faz', async () => {
+    const { final, passos } = await rodar(criarCaso({ tipo: 'falha_personalizacao', maquina: 'IMP-02', valor: 50 }), [custos(), agir('reenviar')])
+    expect(final.estado).toBe('executada')
+    expect(passos.map(p => p.titulo)).toContain('Instrução para a produção')
+    expect(passos.map(p => p.titulo)).not.toContain('Confira')
+    const reembolso = await rodar(criarCaso({ tipo: 'falha_personalizacao', maquina: 'IMP-02', valor: 50 }), [custos(), agir('reembolsar')])
+    expect(reembolso.passos.map(p => p.titulo)).not.toContain('Instrução para a produção')
+  })
+  test('a IA sabe que o produto é só o principal e que reenviar é o pedido inteiro', async () => {
+    const { recebidas } = await rodar(criarCaso({ qtdItens: 5 }), [custos(), agir('reenviar')])
+    expect(recebidas[0].msgs[1].content).toMatch(/"produto_principal":.*"itens_no_pedido":5/)
+    expect(recebidas[0].msgs[0].content).toMatch(/mais de um item.*pedido inteiro/)
   })
   test('a mensagem sempre leva o número do pedido, uma vez só', async () => {
     const mensagem = async (escrita: string) =>
@@ -100,8 +112,8 @@ describe('decisão', () => {
   })
   test('em item faltante, a IA não recebe o total de itens, que não diz quantos faltaram', async () => {
     const dados = async (tipo: Pedido['tipo']) => (await rodar(criarCaso({ tipo, qtdItens: 3 }), [custos(), agir('reenviar')])).recebidas[0].msgs[1].content
-    expect(await dados('item_faltante')).not.toContain('quantidade')
-    expect(await dados('extravio')).toContain('"quantidade":3')
+    expect(await dados('item_faltante')).not.toContain('itens_no_pedido')
+    expect(await dados('extravio')).toContain('"itens_no_pedido":3')
   })
   test('ao cobrar, pedido já entregue pede o motivo do atraso, e pedido a caminho pede a posição e a data', async () => {
     const instrucao = async (dataEntrega: string | null, tipo: Pedido['tipo'] = 'atraso_entrega') =>

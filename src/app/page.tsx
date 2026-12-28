@@ -26,7 +26,7 @@ const QUEM_DECIDE: [acao: string, motivo: string, espera: boolean][] = [
   ['Cobrar a transportadora ou pedir um dado ao cliente', 'Não gasta dinheiro com o pedido nem o altera.', false],
   [`Reenviar por até ${LIMITE}`, 'Gasto baixo, em um pedido que precisa mesmo ser reposto.', false],
   [`Reenviar por mais de ${LIMITE}`, 'Gasto alto para uma decisão automática.', true],
-  ['Reenviar um pedido atrasado ou que já aguarda alguém', 'Qualquer valor. O pedido original pode chegar, ou a resposta pode mudar a solução.', true],
+  ['Reenviar por atraso ou rastreio parado, ou quando o pedido já aguarda alguém', 'Qualquer valor. O pedido original pode chegar, ou a resposta pode mudar a solução.', true],
   ['Reembolsar', 'Qualquer valor. A loja devolve tudo o que o cliente pagou.', true],
   ['Mudar um processo da operação', 'Afeta muitos pedidos. O agente escreve o plano, na tela Causas.', true],
 ]

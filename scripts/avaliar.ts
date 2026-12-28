@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { criarModelo, MODELOS_AGENTE, MODELOS_CHAT } from '../src/agente/groq'
-import { investigar, SEM_ACAO } from '../src/agente/investigar'
+import { investigar, LEMBRETES, SEM_ACAO } from '../src/agente/investigar'
 import { responder } from '../src/chat/responder'
 import { casosFicticios } from '../src/dados/ficticios'
 import { criarMemoria } from '../src/dados/memoria'
@@ -21,12 +21,11 @@ async function agente(indice: number): Promise<Linha> {
   if (e.estado === 'falhou' && e.passos.at(-1)?.titulo !== SEM_ACAO) throw new Error(e.passos.at(-1)?.titulo)
   const acao = e.proposta?.acao
   const consultas = e.passos.filter(p => p.tipo === 'consulta').map(p => p.titulo).join(', ')
-  // "Confira" é um lembrete do sistema para a pessoa, não um defeito do texto do agente.
-  const avisos = e.passos.filter(p => p.tipo === 'aviso' && p.titulo !== 'Confira').length
+  const avisos = e.passos.filter(p => p.tipo === 'aviso' && !LEMBRETES.includes(p.titulo)).length
   return {
     nome, passou: Boolean(acao && aceitas.includes(acao)) && !avisos && e.proposta!.mensagem.includes(caso.orderId),
     resposta: `${acao ?? 'nenhuma ação'} (${e.estado})`,
-    detalhe: `${e.modelo} | consultou: ${consultas}${avisos ? ` | ${avisos} aviso` : ''} | ${e.proposta?.mensagem ?? ''}`,
+    detalhe: `${e.modelo} | consultou: ${consultas}${avisos ? ` | ${avisos} aviso` : ''} | ${e.proposta?.mensagem ?? ''} | motivo: ${e.proposta?.motivo ?? ''}`,
   }
 }
 
