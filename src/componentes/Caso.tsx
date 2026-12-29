@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { DO_CASO } from '@/chat/prontas'
 import type { CasoPublico, ExecucaoPublica } from '@/dados/publico'
-import type { Passo } from '@/dados/repositorio'
+import { LIMITE_DIARIO, type Passo } from '@/dados/repositorio'
 import { NOME_DO_FOCO } from '@/dominio/focos'
 import { NOME_DA_ACAO } from '@/politica/avaliar'
 import { contaDoReenvio, reais } from '@/politica/valores'
@@ -114,6 +114,7 @@ export function Caso({ caso, posicao, execucao, passosAoVivo, ocupado, semCota, 
           <p className="ajuda">{semCota
             ? 'O limite de uso da IA foi atingido. Se este caso já tiver uma investigação gravada, ela aparece aqui.'
             : 'O agente consulta o que precisa sobre cliente, padrões e custos. Depois decide o que fazer. Reembolsos, gastos acima de R$ 60 e reenvios de pedidos que já aguardam alguém esperam sua aprovação.'}</p>
+          {!semCota && <p className="ajuda">Até <strong>{LIMITE_DIARIO.caso} casos</strong> com IA por visitante, por dia.</p>}
         </div>
       )}
     </>
