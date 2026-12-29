@@ -4,11 +4,13 @@
 
 [Abrir o site](https://agente-excecoes.vercel.app) (público, sem login)
 
-Projeto individual para o Desafio AI-First do Gogroup, problema 2 (Operações). O enunciado e os dados são sigilosos e não estão neste repositório. Os exemplos do código usam pedidos inventados.
+Projeto individual para o Desafio AI-First do Gogroup. **Problema escolhido: o 2, Operações**, que trata da fila de pedidos com exceção: decidir a ordem, descobrir o que houve e ajudar a resolver.
+
+O enunciado e os dados são sigilosos e não estão neste repositório. Os exemplos do código usam pedidos inventados.
 
 ## O problema
 
-Todo dia, uma loja virtual tem pedidos que saem do caminho normal: atrasam, somem, chegam quebrados ou são devolvidos. São as **exceções**. O time trata 150 por dia, mas há 2.000 na fila. Atender por ordem de chegada deixa casos caros esperando.
+Todo dia, uma loja virtual tem pedidos que saem do caminho normal: atrasam, somem, chegam quebrados ou são devolvidos. São as **exceções**. O time trata 150 por dia, por ordem de chegada, mas há 2.000 na fila. Assim, casos caros ficam esperando.
 
 O Destrava responde a quatro perguntas:
 
@@ -42,14 +44,15 @@ Cada visitante tem 5 investigações e 10 perguntas com IA por dia. Se a cota gr
 
 ## Com que dados trabalha
 
-Todos os dados são sintéticos, com data de referência em 30/09/2026.
+O desafio entrega cinco arquivos. Todos os dados são sintéticos, com data de referência em 30/09/2026. Os arquivos não estão aqui; a tabela mostra só o que cada um traz.
 
-| Dado | O que o agente usa |
-|---|---|
-| Pedidos com exceção | Tipo do problema, valor pago, datas, situação e onde o pedido foi produzido e separado |
-| Clientes | Quantidade de pedidos, total gasto e contatos com o atendimento |
-| Transportadoras | Prazo combinado e frete médio por estado |
-| Regras da empresa | Capacidade do time, custos e chances de cancelamento e de recompra |
+| Arquivo | Conteúdo | O que o projeto usa |
+|---|---|---|
+| `pedidos_excecao.csv` | Pedidos com exceção | Tipo do problema, valor pago, datas, situação e onde o pedido foi produzido e separado |
+| `clientes.csv` | Clientes | Quantidade de pedidos, total gasto e contatos com o atendimento |
+| `transportadoras.csv` | Transportadoras | Prazo combinado e frete médio por estado |
+| `parametros.md` | Regras da empresa | Capacidade do time, custos e chances de cancelamento e de recompra |
+| `dicionario_de_dados.md` | Explicação das colunas | O significado de cada campo |
 
 O arquivo de pedidos trazia 42 repetidos, que mudavam só na situação. Ficou o registro com a situação mais avançada, e restaram 2.000 pedidos.
 
