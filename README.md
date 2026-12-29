@@ -116,16 +116,18 @@ A reserva entra quando o principal falha ou fica sem cota.
 
 ## O agente foi avaliado?
 
-Sim, com 20 pedidos inventados. As ações aceitas em cada um foram escritas antes de o agente rodar. Houve uma única rodada com a IA de verdade, em 28/12/2026, lida depois por uma sessão separada do Claude, que não construiu o projeto.
+Sim, com 20 pedidos inventados. As ações aceitas em cada um foram escritas antes de o agente rodar. Foram duas rodadas com a IA de verdade, uma antes e outra depois das correções:
 
-| O que foi medido | Resultado |
-|---|---|
-| Escolheu uma ação correta | **19 de 20** |
-| Ação correta e mensagem pronta para enviar, na leitura | **13 de 20** |
+| O que foi medido | Rodada 1 (28/12/2026) | Rodada 2 (29/12/2026) |
+|---|---|---|
+| Escolheu uma ação correta | 19 de 20 | **20 de 20** |
+| Ação correta e mensagem pronta para enviar, na leitura | 13 de 20 | **17 de 20** |
+
+Cada rodada foi feita uma única vez e lida por uma sessão separada do Claude, que não construiu o projeto. Os leitores foram diferentes, então parte da melhora pode ser critério. O segundo já conhecia as notas e os defeitos da rodada 1. O agente não mudou depois da rodada 2.
 
 Em 8 dos 20 pedidos, a política só aceita uma ação, fora encaminhar a uma pessoa. A escolha do agente pesa mais nos outros 12.
 
-O que falhou, e o que mudou depois:
+**O que falhou na rodada 1 e foi corrigido:**
 
 | Falha | Correção |
 |---|---|
@@ -133,7 +135,17 @@ O que falhou, e o que mudou depois:
 | Escreveu "Olá," e o número do pedido no lugar do nome, em 6 mensagens | O código troca por "Olá!" |
 | Disse que faltavam 3 itens, mas 3 era o total do pedido | A IA não recebe mais esse número em item faltante |
 
-As mesmas 20 respostas foram passadas pelo código corrigido, sem chamar a IA: ele recusou a cobrança errada e manteve as outras 19 ações. **A rodada completa com a IA não foi repetida depois das correções**, então as notas acima são da versão anterior.
+**O que ainda falhou na rodada 2, sem correção:**
+
+| Pedido | Falha na mensagem | Saiu sem aprovação? |
+|---|---|---|
+| Item faltante | Promete reenviar o pedido completo, e não só o que faltou | Sim |
+| Pagamento pendente | Pede "os dados de pagamento", e o cliente poderia enviar dados do cartão | Sim |
+| Atraso longo, pedido caro | Promete uma confirmação de envio que os dados não garantem | Não |
+
+Os dois primeiros tipos não entram na fila de 150 pedidos do site. Antes de um uso real, as três mensagens precisam de correção.
+
+**O que a avaliação não testou:** o modelo reserva, clientes com mais de um pedido com problema, pedidos que já aguardam resposta e reenvio de pedidos com mais de um item, fora o de item faltante.
 
 ### O chat
 
